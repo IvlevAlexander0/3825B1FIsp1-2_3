@@ -1,4 +1,5 @@
-#include "\Users\lapte\Desktop\Blok1\3825B1FIsp1-2_3\includes\Lab2\utmatrix.h"
+#pragma once
+#include "../../../../includes/Lab2/utmatrix.h" // Укажите ваш относительный путь
 #include <stdexcept>
 
 // TVector
@@ -9,16 +10,16 @@ TVector<ValType>::TVector(int s, int si) {
     }
     Size = s;
     StartIndex = si;
-    pVector = new ValType[Size]();
+    pVector = new ValType[Size - StartIndex]();
 }
 
 template <class ValType>
 TVector<ValType>::TVector(const TVector& v) {
     Size = v.Size;
-    StartIndex = v.StartIndex;
-    pVector = new ValType[Size];
-    for (int i = 0; i < Size; ++i) {
-        pVector[i] = v.pVector[i];
+    StartIndex = v.StartIndex;   
+    pVector = new ValType[Size - StartIndex];
+    for (int i = StartIndex; i < Size; ++i) {
+        pVector[i - StartIndex] = v.pVector[i - StartIndex];
     }
 }
 
@@ -32,7 +33,7 @@ ValType& TVector<ValType>::operator[](int pos) {
     if (pos < StartIndex || pos >= Size) {
         throw std::out_of_range("Vector index out of range");
     }
-    return pVector[pos];
+    return pVector[pos - StartIndex];
 }
 
 template <class ValType>
@@ -40,7 +41,7 @@ const ValType& TVector<ValType>::operator[](int pos) const {
     if (pos < StartIndex || pos >= Size) {
         throw std::out_of_range("Vector index out of range");
     }
-    return pVector[pos];
+    return pVector[pos - StartIndex];
 }
 
 template <class ValType>
@@ -48,7 +49,7 @@ bool TVector<ValType>::operator==(const TVector& v) const {
     if (Size != v.Size || StartIndex != v.StartIndex) {
         return false;
     }
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         if (pVector[i] != v.pVector[i]) {
             return false;
         }
@@ -64,13 +65,13 @@ bool TVector<ValType>::operator!=(const TVector& v) const {
 template <class ValType>
 TVector<ValType>& TVector<ValType>::operator=(const TVector& v) {
     if (this != &v) {
-        if (Size != v.Size) {
+        if (Size != v.Size || StartIndex != v.StartIndex) {
             delete[] pVector;
             Size = v.Size;
-            pVector = new ValType[Size];
+            StartIndex = v.StartIndex;
+            pVector = new ValType[Size - StartIndex];
         }
-        StartIndex = v.StartIndex;
-        for (int i = 0; i < Size; ++i) {
+        for (int i = 0; i < Size - StartIndex; ++i) {
             pVector[i] = v.pVector[i];
         }
     }
@@ -80,7 +81,7 @@ TVector<ValType>& TVector<ValType>::operator=(const TVector& v) {
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator+(const ValType& val) const {
     TVector res(*this);
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res.pVector[i] = res.pVector[i] + val;
     }
     return res;
@@ -89,7 +90,7 @@ TVector<ValType> TVector<ValType>::operator+(const ValType& val) const {
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator-(const ValType& val) const {
     TVector res(*this);
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res.pVector[i] = res.pVector[i] - val;
     }
     return res;
@@ -98,7 +99,7 @@ TVector<ValType> TVector<ValType>::operator-(const ValType& val) const {
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator*(const ValType& val) const {
     TVector res(*this);
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res.pVector[i] = res.pVector[i] * val;
     }
     return res;
@@ -110,7 +111,7 @@ TVector<ValType> TVector<ValType>::operator+(const TVector& v) const {
         throw std::invalid_argument("mismatch");
     }
     TVector res(*this);
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res.pVector[i] = res.pVector[i] + v.pVector[i];
     }
     return res;
@@ -122,7 +123,7 @@ TVector<ValType> TVector<ValType>::operator-(const TVector& v) const {
         throw std::invalid_argument("mismatch");
     }
     TVector res(*this);
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res.pVector[i] = res.pVector[i] - v.pVector[i];
     }
     return res;
@@ -134,18 +135,21 @@ ValType TVector<ValType>::operator*(const TVector& v) const {
         throw std::invalid_argument("mismatch");
     }
     ValType res = ValType();
-    for (int i = 0; i < Size; ++i) {
+    for (int i = 0; i < Size - StartIndex; ++i) {
         res = res + (pVector[i] * v.pVector[i]);
     }
     return res;
 }
 
-// Реализация TMatrix
+
+// TMatrix
+
+
 template <class ValType>
 TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(s) {
     if (s < 0 || s > MAX_MATRIX_SIZE) {
         throw std::invalid_argument("Invalid matrix size");
-    }
+    }    
     for (int i = 0; i < s; ++i) {
         this->pVector[i] = TVector<ValType>(s, i);
     }
@@ -157,8 +161,7 @@ TMatrix<ValType>::TMatrix(const TMatrix& mt) : TVector<TVector<ValType>>(mt) {
 
 template <class ValType>
 TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt) : TVector<TVector<ValType>>(mt) {
-    int size = this->Size;
-    for (int i = 0; i < size; ++i) {
+    for (int i = 0; i < this->Size - this->StartIndex; ++i) {
         if (this->pVector[i].GetStartIndex() != i) {
             throw std::invalid_argument("Invalid structure");
         }
@@ -184,10 +187,10 @@ TMatrix<ValType>& TMatrix<ValType>::operator=(const TMatrix& mt) {
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix& mt) const {
     if (this->Size != mt.Size) {
-        throw std::invalid_argument("size mismatch");
+        throw std::invalid_argument("sizes mismatch");
     }
     TMatrix res(*this);
-    for (int i = 0; i < this->Size; ++i) {
+    for (int i = 0; i < this->Size - this->StartIndex; ++i) {
         res.pVector[i] = this->pVector[i] + mt.pVector[i];
     }
     return res;
@@ -196,19 +199,11 @@ TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix& mt) const {
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator-(const TMatrix& mt) const {
     if (this->Size != mt.Size) {
-        throw std::invalid_argument("size mismatch");
+        throw std::invalid_argument("sizes mismatch");
     }
     TMatrix res(*this);
-    for (int i = 0; i < this->Size; ++i) {
+    for (int i = 0; i < this->Size - this->StartIndex; ++i) {
         res.pVector[i] = this->pVector[i] - mt.pVector[i];
     }
     return res;
 }
-
-
-template class TVector<int>;
-template class TVector<double>;
-template class TMatrix<int>;
-template class TMatrix<double>;
-template class TVector<TVector<int>>;
-template class TVector<TVector<double>>;
