@@ -85,11 +85,9 @@ TSet TSet::operator-(const int Elem)
 
 TSet TSet::operator+(const TSet& s)
 {
-    if (MaxPower != s.MaxPower)
+    int resultPower = (MaxPower > s.MaxPower) ? MaxPower : s.MaxPower;
 
-        return TSet(0);
-
-    TSet res(MaxPower);
+    TSet res(resultPower);
     res.BitField = BitField | s.BitField;
 
     return res;
@@ -97,11 +95,11 @@ TSet TSet::operator+(const TSet& s)
 
 TSet TSet::operator*(const TSet& s)
 {
-    if (MaxPower != s.MaxPower)
-        return TSet(0);
+    int resultPower = (MaxPower > s.MaxPower) ? MaxPower : s.MaxPower;
 
-    TSet res(MaxPower);
+    TSet res(resultPower);
     res.BitField = BitField & s.BitField;
+
     return res;
 }
 
@@ -112,22 +110,37 @@ TSet TSet::operator~(void)
     return res;
 }
 
+#include <string>
+
 std::istream& operator>>(std::istream& istr, TSet& s)
 {
-    for (int i = 0; i < s.MaxPower; i++)
+    std::string bits;
+
+    //считываем строку
+    if (!(istr >> bits))
+        return istr;
+
+    //проверяем длину строки
+    if (bits.length() != static_cast<std::size_t>(s.MaxPower))
     {
-        int bit;
+        istr.setstate(std::ios::failbit);
+        return istr;
+    }
 
-        if (!(istr >> bit))
-            return istr;
-
-        if (bit != 0 && bit != 1)
+    // проверяем, что строка состоит только из 0 и 1
+    for (char bit : bits)
+    {
+        if (bit != '0' && bit != '1')
         {
             istr.setstate(std::ios::failbit);
             return istr;
         }
+    }
 
-        if (bit == 1)
+    //все проверки пройдены
+    for (int i = 0; i < s.MaxPower; i++)
+    {
+        if (bits[i] == '1')
             s.InsElem(i);
         else
             s.DelElem(i);

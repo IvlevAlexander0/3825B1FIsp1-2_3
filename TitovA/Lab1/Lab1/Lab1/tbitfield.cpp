@@ -36,7 +36,7 @@ int TBitField::GetMemIndex(const int n) const {
 TELEM TBitField::GetMemMask(const int n) const {
 
     const int bitsElement = sizeof(TELEM) * 8;
-    return TELEM(1) << (n % bitsElement);
+    return 1u << (n % bitsElement);
 
 }
 
@@ -126,26 +126,31 @@ int TBitField::operator!=(const TBitField& bf) const
 
 TBitField TBitField::operator|(const TBitField& bf)
 {
-    if (BitLen != bf.BitLen)
-        return TBitField(0);
+    int resultlen = (BitLen < bf.BitLen) ? bf.BitLen : BitLen;
 
-    TBitField result(BitLen);
+    TBitField result(resultlen);
 
-    for (int i = 0; i < MemLen; i++)
-        result.pMem[i] = pMem[i] | bf.pMem[i];
-
-    return result;
+    for (size_t i = 0; i < result.MemLen; i++) {
+        TELEM bit1 = (i < MemLen) ? pMem[i] : 0;
+        TELEM bit2 = (i < bf.MemLen) ? bf.pMem[i] : 0;
+        result.pMem[i] = bit1 | bit2;
+    }
+    return result; // для операций разрешить !!!!!!
 }
 
 TBitField TBitField::operator&(const TBitField& bf)
 {
-    if (BitLen != bf.BitLen)
-        return TBitField(0);
+    int resultLen = (BitLen > bf.BitLen) ? BitLen : bf.BitLen;
 
-    TBitField result(BitLen);
+    TBitField result(resultLen);
 
-    for (int i = 0; i < MemLen; i++)
-        result.pMem[i] = pMem[i] & bf.pMem[i];
+    for (int i = 0; i < result.MemLen; i++)
+    {
+        TELEM bit1 = (i < MemLen) ? pMem[i] : 0;
+        TELEM bit2 = (i < bf.MemLen) ? bf.pMem[i] : 0;
+
+        result.pMem[i] = bit1 & bit2;
+    }
 
     return result;
 }
@@ -174,26 +179,36 @@ std::ostream& operator<<(std::ostream& ostr, const TBitField& bf){
 }
 
 std::istream& operator>>(std::istream& istr, TBitField& bf){
-    for (int i = 0; i < bf.BitLen; i++)
-    {
-        int bit;
+    
+    std::string bits;
 
-        if (!(istr >> bit))
-            return istr;
+    if (!(istr >> bits))
+        return istr;
 
-        if (bit != 0 && bit != 1)
+    if (bits.length() != static_cast<size_t>(bf.GetLength())){
+        
+        istr.setstate(std::ios::failbit);
+        return istr;
+        }
+
+    for (char bit : bits){
+
+        if (bit != '0' && bit != '1')
         {
             istr.setstate(std::ios::failbit);
             return istr;
         }
+    }
 
-        if (bit == 1)
+    for (int i = 0; i < bf.GetLength(); i++)
+    {
+        if (bits[i] == '1')
             bf.SetBit(i);
         else
             bf.ClrBit(i);
     }
 
-    return istr;
+    return istr; // cогласованность ввода вывода
 }
 
 
