@@ -1,12 +1,12 @@
 #include "utmatrix.h"
 #include <stdexcept>
 
-// Класс TVector хранит элементы с индексами от StartIndex до Size - 1.
+// ГЉГ«Г Г±Г± TVector ГµГ°Г Г­ГЁГІ ГЅГ«ГҐГ¬ГҐГ­ГІГ» Г± ГЁГ­Г¤ГҐГЄГ±Г Г¬ГЁ Г®ГІ StartIndex Г¤Г® Size - 1.
 template <class ValType>
 TVector<ValType>::TVector(int s, int si) : Size(s), StartIndex(si), pVector(nullptr)
 {
     if (s < 0 || s > MAX_VECTOR_SIZE || si < 0 || si > s)
-        throw std::invalid_argument("Некорректные границы вектора");
+        throw std::invalid_argument("ГЌГҐГЄГ®Г°Г°ГҐГЄГІГ­Г»ГҐ ГЈГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г ");
     if (Size > StartIndex)
         pVector = new ValType[Size - StartIndex]();
 }
@@ -31,14 +31,14 @@ TVector<ValType>::~TVector() { delete[] pVector; }
 template <class ValType>
 ValType& TVector<ValType>::operator[](int pos)
 {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Индекс выходит за допустимые границы вектора");
+    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Г€Г­Г¤ГҐГЄГ± ГўГ»ГµГ®Г¤ГЁГІ Г§Г  Г¤Г®ГЇГіГ±ГІГЁГ¬Г»ГҐ ГЈГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г ");
     return pVector[pos - StartIndex];
 }
 
 template <class ValType>
 const ValType& TVector<ValType>::operator[](int pos) const
 {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Индекс выходит за допустимые границы вектора");
+    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Г€Г­Г¤ГҐГЄГ± ГўГ»ГµГ®Г¤ГЁГІ Г§Г  Г¤Г®ГЇГіГ±ГІГЁГ¬Г»ГҐ ГЈГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г ");
     return pVector[pos - StartIndex];
 }
 
@@ -93,7 +93,7 @@ TVector<ValType> TVector<ValType>::operator*(const ValType& x) const
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator+(const TVector& v) const
 {
-    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("Границы векторов не совпадают");
+    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("ГѓГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г®Гў Г­ГҐ Г±Г®ГўГЇГ Г¤Г ГѕГІ");
     TVector result(*this);
     for (int i = StartIndex; i < Size; ++i) result[i] = (*this)[i] + v[i];
     return result;
@@ -102,7 +102,7 @@ TVector<ValType> TVector<ValType>::operator+(const TVector& v) const
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator-(const TVector& v) const
 {
-    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("Границы векторов не совпадают");
+    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("ГѓГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г®Гў Г­ГҐ Г±Г®ГўГЇГ Г¤Г ГѕГІ");
     TVector result(*this);
     for (int i = StartIndex; i < Size; ++i) result[i] = (*this)[i] - v[i];
     return result;
@@ -111,17 +111,17 @@ TVector<ValType> TVector<ValType>::operator-(const TVector& v) const
 template <class ValType>
 ValType TVector<ValType>::operator*(const TVector& v) const
 {
-    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("Границы векторов не совпадают");
+    if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("ГѓГ°Г Г­ГЁГ¶Г» ГўГҐГЄГІГ®Г°Г®Гў Г­ГҐ Г±Г®ГўГЇГ Г¤Г ГѕГІ");
     ValType sum{};
     for (int i = StartIndex; i < Size; ++i) sum += (*this)[i] * v[i];
     return sum;
 }
 
-// Строка матрицы с номером i хранит только элементы, начиная с диагонали.
+// Г‘ГІГ°Г®ГЄГ  Г¬Г ГІГ°ГЁГ¶Г» Г± Г­Г®Г¬ГҐГ°Г®Г¬ i ГµГ°Г Г­ГЁГІ ГІГ®Г«ГјГЄГ® ГЅГ«ГҐГ¬ГҐГ­ГІГ», Г­Г Г·ГЁГ­Г Гї Г± Г¤ГЁГ ГЈГ®Г­Г Г«ГЁ.
 template <class ValType>
 TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(s, 0)
 {
-    if (s < 0 || s > MAX_MATRIX_SIZE) throw std::invalid_argument("Некорректный размер матрицы");
+    if (s < 0 || s > MAX_MATRIX_SIZE) throw std::invalid_argument("ГЌГҐГЄГ®Г°Г°ГҐГЄГІГ­Г»Г© Г°Г Г§Г¬ГҐГ° Г¬Г ГІГ°ГЁГ¶Г»");
     for (int i = 0; i < s; ++i) (*this)[i] = TVector<ValType>(s, i);
 }
 
@@ -133,11 +133,11 @@ TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt)
     : TVector<TVector<ValType>>(mt.GetSize(), 0)
 {
     int n = mt.GetSize();
-    if (n > MAX_MATRIX_SIZE) throw std::invalid_argument("Размер матрицы превышает допустимый предел");
+    if (n > MAX_MATRIX_SIZE) throw std::invalid_argument("ГђГ Г§Г¬ГҐГ° Г¬Г ГІГ°ГЁГ¶Г» ГЇГ°ГҐГўГ»ГёГ ГҐГІ Г¤Г®ГЇГіГ±ГІГЁГ¬Г»Г© ГЇГ°ГҐГ¤ГҐГ«");
     for (int i = 0; i < n; ++i) {
         const TVector<ValType>& row = mt[i];
         if (row.GetSize() != n || row.GetStartIndex() > i)
-            throw std::invalid_argument("Некорректная строка матрицы");
+            throw std::invalid_argument("ГЌГҐГЄГ®Г°Г°ГҐГЄГІГ­Г Гї Г±ГІГ°Г®ГЄГ  Г¬Г ГІГ°ГЁГ¶Г»");
         (*this)[i] = TVector<ValType>(n, i);
         for (int j = i; j < n; ++j) (*this)[i][j] = row[j];
     }
@@ -164,7 +164,7 @@ TMatrix<ValType>& TMatrix<ValType>::operator=(const TMatrix& mt)
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix& mt) const
 {
-    if (this->GetSize() != mt.GetSize()) throw std::invalid_argument("Размеры матриц не совпадают");
+    if (this->GetSize() != mt.GetSize()) throw std::invalid_argument("ГђГ Г§Г¬ГҐГ°Г» Г¬Г ГІГ°ГЁГ¶ Г­ГҐ Г±Г®ГўГЇГ Г¤Г ГѕГІ");
     TMatrix result(this->GetSize());
     for (int i = 0; i < this->GetSize(); ++i) result[i] = (*this)[i] + mt[i];
     return result;
@@ -173,13 +173,13 @@ TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix& mt) const
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator-(const TMatrix& mt) const
 {
-    if (this->GetSize() != mt.GetSize()) throw std::invalid_argument("Размеры матриц не совпадают");
+    if (this->GetSize() != mt.GetSize()) throw std::invalid_argument("ГђГ Г§Г¬ГҐГ°Г» Г¬Г ГІГ°ГЁГ¶ Г­ГҐ Г±Г®ГўГЇГ Г¤Г ГѕГІ");
     TMatrix result(this->GetSize());
     for (int i = 0; i < this->GetSize(); ++i) result[i] = (*this)[i] - mt[i];
     return result;
 }
 
-//шаблоны типов данных.
+//ГёГ ГЎГ«Г®Г­Г» ГІГЁГЇГ®Гў Г¤Г Г­Г­Г»Гµ.
 template class TVector<int>;
 template class TVector<double>;
 template class TVector<float>;
