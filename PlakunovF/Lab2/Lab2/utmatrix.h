@@ -156,26 +156,45 @@ public:
 template <class ValType>
 class TMatrix : public TVector<TVector<ValType>>
 {
-public:
-	TMatrix(int s = 10) : TVector<TVector<ValType>>(s) {
+private:
+	static int CheckMatrixSize(int s) {
 		if (s <= 0 || s > MAX_MATRIX_SIZE)
 			throw std::invalid_argument("Недопустимый размер матрицы.");
+		return s;
+	}
+
+public:
+	TMatrix(int s = 10) : TVector<TVector<ValType>>(CheckMatrixSize(s)) {
 		for (int i = 0; i < s; ++i)
 			this->pVector[i] = TVector<ValType>(s, i);
 	}
 
-	TMatrix(const TMatrix& mt) : TVector<TVector<ValType>>(mt) {}                    // копирование
+	TMatrix(const TMatrix& mt) : TVector<TVector<ValType>>(mt) {}
 
-	TMatrix(const TVector<TVector<ValType>>& mt) : TVector<TVector<ValType>>(mt.GetSize()) {  // преобразование типа
-		if (mt.GetSize() > MAX_MATRIX_SIZE)
-			throw std::invalid_argument("Недопустимый размер матрицы.");
+	TMatrix(const TVector<TVector<ValType>>& mt)
+		: TVector<TVector<ValType>>(CheckMatrixSize(mt.GetSize())) {
 		for (int i = 0; i < mt.GetSize(); ++i) {
 			this->pVector[i] = TVector<ValType>(mt.GetSize(), i);
 			for (int j = 0; j < mt.GetSize(); ++j) {
 				this->pVector[i].pVector[j] = mt.pVector[i].pVector[j];
 			}
 		}
+	}
 
+	void SetElement(int row, int col, const ValType& val) {
+		if (row < 0 || row >= this->Size || col < 0 || col >= this->Size)
+			throw std::out_of_range("Индекс вне диапазона");
+		if (col < row)
+			throw std::out_of_range("Нельзя изменять элементы ниже главной диагонали");
+		this->pVector[row][col] = val;
+	}
+
+	ValType GetElement(int row, int col) const {
+		if (row < 0 || row >= this->Size || col < 0 || col >= this->Size)
+			throw std::out_of_range("Индекс вне диапазона");
+		if (col < row)
+			return ValType{};
+		return this->pVector[row][col];
 	}
 
 	bool operator==(const TMatrix& mt) const {      // сравнение

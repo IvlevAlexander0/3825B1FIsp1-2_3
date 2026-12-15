@@ -181,3 +181,27 @@ TEST(TMatrixTest, DifferentSizesAdditionThrows) {
 TEST(TMatrixTest, ZeroSizeMatrix) {
     EXPECT_THROW(TMatrix<int> m(0), std::invalid_argument);
 }
+
+TEST(TMatrixTest, CannotModifyBelowMainDiagonal) {
+    TMatrix<int> m(3);
+    EXPECT_THROW(m.SetElement(1, 0, 5), std::out_of_range);
+    EXPECT_THROW(m.SetElement(2, 0, 7), std::out_of_range);
+    EXPECT_THROW(m.SetElement(2, 1, 9), std::out_of_range);
+    EXPECT_EQ(m.GetElement(1, 0), 0);
+}
+
+TEST(TMatrixTest, SizeAboveMaxThrows) {
+    EXPECT_THROW(TMatrix<int> m(MAX_MATRIX_SIZE + 1), std::invalid_argument);
+}
+
+TEST(TMatrixTest, BoundaryMatrixSizes) {
+    EXPECT_THROW(TMatrix<int> mNegative(-1), std::invalid_argument);
+    EXPECT_THROW(TMatrix<int> mZero(0), std::invalid_argument);
+
+    EXPECT_NO_THROW({
+        TMatrix<int> mMin(1);
+        EXPECT_EQ(mMin.GetSize(), 1);
+        });
+
+    EXPECT_THROW(TMatrix<int> mOverMax(MAX_MATRIX_SIZE + 1), std::invalid_argument);
+}
