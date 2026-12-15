@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
-#include "utmatrix.cpp"
+#include "../../includes/Lab2/utmatrix.h"
 
 
 using namespace std;
@@ -255,4 +255,16 @@ TEST(TMat, InvalidConvert) {
     TMatrix<int>* m = nullptr;
     ASSERT_THROW(m = new TMatrix<int>(bad), std::invalid_argument);
     delete m;
+}
+TEST(TMat, InvalidRowSize) {
+    TVector<TVector<int>> bad(3, 0);
+
+    bad[0] = TVector<int>(3, 0);
+    bad[1] = TVector<int>(2, 1);
+    bad[2] = TVector<int>(3, 2);
+
+    ASSERT_THROW(
+        TMatrix<int> m(bad),
+        std::invalid_argument
+    );
 }
