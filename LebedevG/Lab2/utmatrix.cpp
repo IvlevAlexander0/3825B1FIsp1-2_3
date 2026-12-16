@@ -2,10 +2,11 @@
 #include <stdexcept>
 #include <type_traits>
 
-
 template <class ValType>
 TVector<ValType>::TVector(int s, int si) : Size(s), StartIndex(si) {
-    if (si < 0 || si > s) throw std::invalid_argument("Invalid start index");
+    if (s < 0 || si < 0 || si > s || s > MAX_VECTOR_SIZE) {
+        throw std::invalid_argument("Invalid vector size or start index");
+    }
     pVector = new ValType[Size - StartIndex];
 }
 
@@ -24,13 +25,17 @@ TVector<ValType>::~TVector() {
 
 template <class ValType>
 ValType& TVector<ValType>::operator[](int pos) {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Index out of range");
+    if (pos < StartIndex || pos >= Size) {
+        throw std::out_of_range("Index out of range");
+    }
     return pVector[pos - StartIndex];
 }
 
 template <class ValType>
 const ValType& TVector<ValType>::operator[](int pos) const {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("Index out of range");
+    if (pos < StartIndex || pos >= Size) {
+        throw std::out_of_range("Index out of range");
+    }
     return pVector[pos - StartIndex];
 }
 
@@ -51,13 +56,17 @@ bool TVector<ValType>::operator!=(const TVector &v) const {
 template <class ValType>
 TVector<ValType>& TVector<ValType>::operator=(const TVector &v) {
     if (this == &v) return *this;
+
+    int newLen = v.Size - v.StartIndex;
+    ValType* tmp = new ValType[newLen];
+    for (int i = 0; i < newLen; ++i) {
+        tmp[i] = v.pVector[i];
+    }
+
     delete[] pVector;
+    pVector = tmp;
     Size = v.Size;
     StartIndex = v.StartIndex;
-    pVector = new ValType[Size - StartIndex];
-    for (int i = 0; i < Size - StartIndex; ++i) {
-        pVector[i] = v.pVector[i];
-    }
     return *this;
 }
 
@@ -88,7 +97,7 @@ TVector<ValType> TVector<ValType>::operator*(const ValType &val) const {
         }
         return res;
     } else {
-        return TVector<ValType>(0, 0); 
+        return TVector<ValType>(0, 0);
     }
 }
 
@@ -128,15 +137,18 @@ ValType TVector<ValType>::operator*(const TVector &v) const {
         }
         return res;
     } else {
-        return ValType(); 
+        return ValType();
     }
 }
 
 
 template <class ValType>
 TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(s, 0) {
+    if (s < 0 || s > MAX_MATRIX_SIZE) {
+        throw std::invalid_argument("Invalid matrix size");
+    }
     for (int i = 0; i < s; ++i) {
-        this->pVector[i] = TVector<ValType>(s, i); 
+        this->pVector[i] = TVector<ValType>(s, i);
     }
 }
 
@@ -144,7 +156,12 @@ template <class ValType>
 TMatrix<ValType>::TMatrix(const TMatrix &mt) : TVector<TVector<ValType>>(mt) {}
 
 template <class ValType>
-TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>> &mt) : TVector<TVector<ValType>>(mt) {}
+TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>> &mt)
+    : TVector<TVector<ValType>>(mt) {
+    if (mt.GetSize() > MAX_MATRIX_SIZE) {
+        throw std::invalid_argument("Invalid matrix size");
+    }
+}
 
 template <class ValType>
 bool TMatrix<ValType>::operator==(const TMatrix &mt) const {
@@ -164,6 +181,9 @@ TMatrix<ValType>& TMatrix<ValType>::operator=(const TMatrix &mt) {
 
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix &mt) const {
+    if (this->GetSize() != mt.GetSize()) {
+        throw std::invalid_argument("Different matrix sizes");
+    }
     TMatrix<ValType> res(*this);
     for (int i = 0; i < this->Size; ++i) {
         res.pVector[i] = this->pVector[i] + mt.pVector[i];
@@ -173,13 +193,15 @@ TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix &mt) const {
 
 template <class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator-(const TMatrix &mt) const {
+    if (this->GetSize() != mt.GetSize()) {
+        throw std::invalid_argument("Different matrix sizes");
+    }
     TMatrix<ValType> res(*this);
     for (int i = 0; i < this->Size; ++i) {
         res.pVector[i] = this->pVector[i] - mt.pVector[i];
     }
     return res;
 }
-
 
 template class TVector<int>;
 template class TVector<TVector<int>>;
