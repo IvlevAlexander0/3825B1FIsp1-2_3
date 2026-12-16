@@ -5,6 +5,7 @@
 #include <sstream>
 #include <cmath>
 #include <stdexcept>
+#include <string>
 
 // стек
 
@@ -286,4 +287,60 @@ TEST(CalculateTests, UsesVariableOnlyOnce)
     std::cin.rdbuf(oldInput);
 
     EXPECT_DOUBLE_EQ(result, 10.0);
+}
+
+// проверка позиций ошибок
+
+TEST(PostfixTests, ReportsMissingOperatorPosition)
+{
+    TPostfix expr("2 3");
+
+    try
+    {
+        expr.ToPostfix();
+        FAIL() << "Expected an exception";
+    }
+    catch (const std::runtime_error& error)
+    {
+        EXPECT_NE(
+            std::string(error.what()).find("position 3"),
+            std::string::npos
+        );
+    }
+}
+
+TEST(PostfixTests, ReportsInvalidCharacterPosition)
+{
+    TPostfix expr("2 + @");
+
+    try
+    {
+        expr.ToPostfix();
+        FAIL() << "Expected an exception";
+    }
+    catch (const std::runtime_error& error)
+    {
+        EXPECT_NE(
+            std::string(error.what()).find("position 5"),
+            std::string::npos
+        );
+    }
+}
+
+TEST(PostfixTests, ReportsIncorrectNumberPosition)
+{
+    TPostfix expr("5..2");
+
+    try
+    {
+        expr.ToPostfix();
+        FAIL() << "Expected an exception";
+    }
+    catch (const std::runtime_error& error)
+    {
+        EXPECT_NE(
+            std::string(error.what()).find("position 3"),
+            std::string::npos
+        );
+    }
 }

@@ -1,6 +1,6 @@
 #include "pch.h"
-#include "..\Project1\utmatrix.h"
-#include "..\Project1\Lab2.cpp"
+#include "..\..\..\includes\Lab2\utmatrix.h"
+#include "..\LAB__2\Lab2.cpp"
 #include <sstream>
 #include <stdexcept>
 
@@ -170,4 +170,59 @@ TEST(TMatrix, read_print) {
     std::ostringstream out;
     out << m;
     EXPECT_EQ(out.str(), "1 2\n0 3");
+}
+
+// проверка превышения допустимого размера матрицы
+TEST(TMatrix, size_limit) {
+    EXPECT_THROW(
+        (TMatrix<int>(MAX_MATRIX_SIZE + 1)),
+        std::invalid_argument
+    );
+}
+
+// преобразование вектора в матрицу
+TEST(TMatrix, vector_to_matrix) {
+    TVector<TVector<int>> rows(3, 0);
+
+    rows[0] = TVector<int>(3, 0);
+    rows[1] = TVector<int>(3, 1);
+    rows[2] = TVector<int>(3, 2);
+
+    rows[0][0] = 1;
+    rows[0][1] = 2;
+    rows[0][2] = 3;
+    rows[1][1] = 4;
+    rows[1][2] = 5;
+    rows[2][2] = 6;
+
+    TMatrix<int> m(rows);
+
+    EXPECT_EQ(m.GetSize(), 3);
+    EXPECT_EQ(m[0][0], 1);
+    EXPECT_EQ(m[0][2], 3);
+    EXPECT_EQ(m[1][1], 4);
+    EXPECT_EQ(m[2][2], 6);
+}
+
+// проверка некорректной структуры строк
+TEST(TMatrix, invalid_rows) {
+    TVector<TVector<int>> rows(2, 0);
+
+    rows[0] = TVector<int>(2, 1);
+    rows[1] = TVector<int>(2, 1);
+
+    EXPECT_THROW(
+        (TMatrix<int>(rows)),
+        std::invalid_argument
+    );
+}
+
+// проверка превышения размера при преобразовании
+TEST(TMatrix, vector_to_matrix_size_limit) {
+   TVector<TVector<int>> rows(MAX_MATRIX_SIZE + 1, 0);
+
+    EXPECT_THROW(
+        (TMatrix<int>(rows)),
+        std::invalid_argument
+    );
 }

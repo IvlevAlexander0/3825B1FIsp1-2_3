@@ -1,3 +1,4 @@
+
 #include "interface.h"
 #include <stdexcept>
 #include <cctype>
@@ -11,7 +12,7 @@
 // Описание методов класса TStak
 
 template <class T>
-TStack<T>::TStack(): top(nullptr), size(0)
+TStack<T>::TStack() : top(nullptr), size(0)
 {
 }
 
@@ -48,7 +49,7 @@ T TStack<T>::Pop() {
 
 template <class T>
 T& TStack<T>::Top() {
-	
+
 	if (IsEmpty())
 		throw std::out_of_range("Stack is empty");
 
@@ -110,13 +111,13 @@ std::string TPostfix::GetPostfix() const {
 // получение приоритета операции
 int TPostfix::GetPriority(const std::string& op) const {
 
-	
+
 	if (op == "+" || op == "-") return 1;
-	
+
 	if (op == "*" || op == "/") return 2;
-	
+
 	if (op == "u-") return 3;
-	
+
 	return 0;
 }
 
@@ -164,7 +165,9 @@ std::string TPostfix::ReadNumber(size_t& pos) const
 			dotCount++;
 
 			if (dotCount > 1)
-				throw std::runtime_error("Invalid number");
+				throw std::runtime_error(
+					"Invalid number at position " + std::to_string(pos + 1)
+				);
 		}
 
 		number += infix[pos];
@@ -172,7 +175,9 @@ std::string TPostfix::ReadNumber(size_t& pos) const
 	}
 
 	if (number.back() == '.')
-		throw std::runtime_error("Invalid number");
+		throw std::runtime_error(
+			"Invalid number at position " + std::to_string(pos)
+		);
 
 	return number;
 }
@@ -181,7 +186,8 @@ std::string TPostfix::ReadIdentifier(size_t& pos) const
 {
 	std::string identifier = "";
 
-	while (pos < infix.length() && isalnum(infix[pos]))
+	while (pos < infix.length() &&
+		isalnum(static_cast<unsigned char>(infix[pos])))
 	{
 		identifier += infix[pos];
 		pos++;
@@ -189,10 +195,12 @@ std::string TPostfix::ReadIdentifier(size_t& pos) const
 
 	return identifier;
 }
+
 // Метод для скипа пробелов.
 void TPostfix::SkipSpaces(size_t& pos) const
 {
-	while (pos < infix.length() && isspace(infix[pos]))
+	while (pos < infix.length() &&
+		isspace(static_cast<unsigned char>(infix[pos])))
 	{
 		pos++;
 	}
@@ -215,17 +223,26 @@ void TPostfix::ToPostfix()
 
 	bool expectOperand = true;
 
+	// Формирование сообщения об ошибке с указанием позиции.
+	auto Error = [](const std::string& message, size_t position)
+		{
+			throw std::runtime_error(
+				message + " at position " + std::to_string(position + 1)
+			);
+		};
+
 	while (pos < infix.length())
 	{
 		SkipSpaces(pos);
 
 		if (pos >= infix.length())
 			break;
+
 		// Проверка число ли перед нами и его обработка
-		if (isdigit(infix[pos]))
-		{	
+		if (isdigit(static_cast<unsigned char>(infix[pos])))
+		{
 			if (!expectOperand)
-				throw std::runtime_error("Missing operator");
+				Error("Missing operator", pos);
 
 			std::string number = ReadNumber(pos);
 			postfix += number + " ";
@@ -233,11 +250,12 @@ void TPostfix::ToPostfix()
 		}
 
 		// Проверка буква(буква+цифра или отдельно ln) ли перед нами и их обработка
-		else if (isalpha(infix[pos]))
-		{	
+		else if (isalpha(static_cast<unsigned char>(infix[pos])))
+		{
 			if (!expectOperand)
-				throw std::runtime_error("Missing operator");
+				Error("Missing operator", pos);
 
+			size_t identifierPos = pos;
 			std::string identifier = ReadIdentifier(pos);
 
 			if (identifier == "ln")
@@ -246,13 +264,13 @@ void TPostfix::ToPostfix()
 				SkipSpaces(nextPos);
 
 				if (nextPos >= infix.length() || infix[nextPos] != '(')
-					throw std::runtime_error("Function ln requires parentheses");
+					Error("Function ln requires parentheses", identifierPos);
 
 				operators.Push(identifier);
 				expectOperand = true;
 			}
 			else
-			{	
+			{
 				postfix += identifier + " ";
 				expectOperand = false;
 			}
@@ -260,7 +278,7 @@ void TPostfix::ToPostfix()
 
 		// Проверка оператор ли перед нами и его обработка
 		else if (IsOperator(infix[pos]))
-		{	
+		{
 			std::string op;
 
 			if (infix[pos] == '-' && IsUnaryMinus(pos))
@@ -269,9 +287,9 @@ void TPostfix::ToPostfix()
 				operators.Push(op);
 			}
 			else
-			{	
+			{
 				if (expectOperand)
-					throw std::runtime_error("Unexpected operator");
+					Error("Unexpected operator", pos);
 
 				op = std::string(1, infix[pos]);
 
@@ -281,7 +299,7 @@ void TPostfix::ToPostfix()
 				{
 					postfix += operators.Pop() + " ";
 				}
-				
+
 				operators.Push(op);
 				expectOperand = true;
 			}
@@ -291,20 +309,20 @@ void TPostfix::ToPostfix()
 
 		// Обрабатываем скобки
 		else if (infix[pos] == '(')
-		{	
+		{
 			if (!expectOperand)
-				throw std::runtime_error("Missing operator");
+				Error("Missing operator", pos);
 
 			operators.Push("(");
 			expectOperand = true;
 			pos++;
 		}
-		
+
 		// обработка закрывающей скобки и извлекаем все операторы до открывающей скобки
 		else if (infix[pos] == ')')
 		{
 			if (expectOperand)
-				throw std::runtime_error("Unexpected closing parenthesis");
+				Error("Unexpected closing parenthesis", pos);
 
 			while (!operators.IsEmpty() && operators.Top() != "(")
 			{
@@ -312,7 +330,7 @@ void TPostfix::ToPostfix()
 			}
 
 			if (operators.IsEmpty()) // если скобки нет, а стек закончился
-				throw std::runtime_error("Unmatched closing parenthesis");
+				Error("Unmatched closing parenthesis", pos);
 
 			operators.Pop();
 
@@ -327,20 +345,20 @@ void TPostfix::ToPostfix()
 
 		else // Обработка иных символов
 		{
-			throw std::runtime_error("Invalid character at position " + std::to_string(pos));
+			Error("Invalid character", pos);
 		}
 	}
 
-	// Проверка флага на наличие опернда в конце выражения
+	// Проверка флага на наличие операнда в конце выражения
 	if (expectOperand)
-		throw std::runtime_error("Expression ends unexpectedly");
+		Error("Expression ends unexpectedly", infix.length());
 
-    // Извлекаем оставшиеся операторы  с проверкой на скобки
+	// Извлекаем оставшиеся операторы с проверкой на скобки
 	while (!operators.IsEmpty())
 	{
 		if (operators.Top() == "(")
 		{
-			throw std::runtime_error("Unclosed parenthesis");
+			Error("Unclosed parenthesis", infix.length());
 		}
 
 		postfix += operators.Pop() + " ";
@@ -402,7 +420,7 @@ double TPostfix::Calculate()
 			// извлекаем правый операнд после левый.
 			double right = numbers.Pop();
 
-			
+
 			double left = numbers.Pop();
 
 			double result = 0.0;
@@ -455,7 +473,7 @@ double TPostfix::Calculate()
 			}
 			catch (const std::invalid_argument&)
 			{
-				// Если это не число,то элемент переменной
+				// Если это не число,то элемент переменная
 
 				auto it = variables.find(token);
 
