@@ -10,14 +10,24 @@ TEST(TVectorTest, CreateAndAccess) {
     EXPECT_EQ(v[2], 10);
     EXPECT_EQ(v[4], 20);
     EXPECT_THROW(v[1], std::out_of_range);
-    EXPECT_THROW(v[5], std::out_of_range); 
+    EXPECT_THROW(v[5], std::out_of_range);
+}
+
+TEST(TVectorTest, ElementsInitializedToZero) {
+    TVector<int> v(5, 1);
+    for (int i = 1; i < 5; ++i) {
+        EXPECT_EQ(v[i], 0);
+    }
 }
 
 TEST(TVectorTest, InvalidConstructorArgs) {
     EXPECT_THROW(TVector<int>(-1, 0), std::invalid_argument);
     EXPECT_THROW(TVector<int>(5, -1), std::invalid_argument);
     EXPECT_THROW(TVector<int>(5, 6), std::invalid_argument);
+    EXPECT_THROW(TVector<int>(5, 5), std::invalid_argument); 
     EXPECT_THROW(TVector<int>(MAX_VECTOR_SIZE + 1, 0), std::invalid_argument);
+
+    EXPECT_NO_THROW(TVector<int>(0, 0)); 
 }
 
 TEST(TVectorTest, CopyAndEquality) {
@@ -111,6 +121,7 @@ TEST(TMatrixTest, CreateMatrix) {
     EXPECT_EQ(m[0][0], 1);
     EXPECT_EQ(m[0][2], 5);
     EXPECT_EQ(m[1][1], 3);
+    EXPECT_EQ(m[0][1], 0); 
 }
 
 TEST(TMatrixTest, InvalidMatrixArgsAndBounds) {
@@ -118,9 +129,9 @@ TEST(TMatrixTest, InvalidMatrixArgsAndBounds) {
     EXPECT_THROW(TMatrix<int>(MAX_MATRIX_SIZE + 1), std::invalid_argument);
 
     TMatrix<int> m(3);
-    EXPECT_THROW(m[1][0], std::out_of_range); 
-    EXPECT_THROW(m[0][3], std::out_of_range); 
-    EXPECT_THROW(m[3][0], std::out_of_range); 
+    EXPECT_THROW(m[1][0], std::out_of_range);
+    EXPECT_THROW(m[0][3], std::out_of_range);
+    EXPECT_THROW(m[3][0], std::out_of_range);
 }
 
 TEST(TMatrixTest, CopyAndEquality) {

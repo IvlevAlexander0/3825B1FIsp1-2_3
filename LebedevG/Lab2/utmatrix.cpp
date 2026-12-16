@@ -2,17 +2,35 @@
 #include <stdexcept>
 #include <type_traits>
 
+namespace {
+    template <class T>
+    int checkMatrixSize(int s) {
+        if (s < 0 || s > MAX_MATRIX_SIZE) {
+            throw std::invalid_argument("Invalid matrix size");
+        }
+        return s;
+    }
+
+    template <class T>
+    const TVector<TVector<T>>& checkMatrixCopy(const TVector<TVector<T>>& mt) {
+        if (mt.GetSize() < 0 || mt.GetSize() > MAX_MATRIX_SIZE) {
+            throw std::invalid_argument("Invalid matrix size");
+        }
+        return mt;
+    }
+}
+
 template <class ValType>
 TVector<ValType>::TVector(int s, int si) : Size(s), StartIndex(si) {
-    if (s < 0 || si < 0 || si > s || s > MAX_VECTOR_SIZE) {
+    if (s < 0 || si < 0 || si > s || (s > 0 && si == s) || s > MAX_VECTOR_SIZE) {
         throw std::invalid_argument("Invalid vector size or start index");
     }
-    pVector = new ValType[Size - StartIndex];
+    pVector = new ValType[Size - StartIndex]();
 }
 
 template <class ValType>
 TVector<ValType>::TVector(const TVector &v) : Size(v.Size), StartIndex(v.StartIndex) {
-    pVector = new ValType[Size - StartIndex];
+    pVector = new ValType[Size - StartIndex]();
     for (int i = 0; i < Size - StartIndex; ++i) {
         pVector[i] = v.pVector[i];
     }
@@ -58,7 +76,7 @@ TVector<ValType>& TVector<ValType>::operator=(const TVector &v) {
     if (this == &v) return *this;
 
     int newLen = v.Size - v.StartIndex;
-    ValType* tmp = new ValType[newLen];
+    ValType* tmp = new ValType[newLen]();
     for (int i = 0; i < newLen; ++i) {
         tmp[i] = v.pVector[i];
     }
@@ -143,10 +161,7 @@ ValType TVector<ValType>::operator*(const TVector &v) const {
 
 
 template <class ValType>
-TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(s, 0) {
-    if (s < 0 || s > MAX_MATRIX_SIZE) {
-        throw std::invalid_argument("Invalid matrix size");
-    }
+TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(checkMatrixSize<ValType>(s), 0) {
     for (int i = 0; i < s; ++i) {
         this->pVector[i] = TVector<ValType>(s, i);
     }
@@ -157,11 +172,7 @@ TMatrix<ValType>::TMatrix(const TMatrix &mt) : TVector<TVector<ValType>>(mt) {}
 
 template <class ValType>
 TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>> &mt)
-    : TVector<TVector<ValType>>(mt) {
-    if (mt.GetSize() > MAX_MATRIX_SIZE) {
-        throw std::invalid_argument("Invalid matrix size");
-    }
-}
+    : TVector<TVector<ValType>>(checkMatrixCopy<ValType>(mt)) {}
 
 template <class ValType>
 bool TMatrix<ValType>::operator==(const TMatrix &mt) const {
