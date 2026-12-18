@@ -1,6 +1,39 @@
 #include "pch.h"
 #include "utmatrix_r.h"
 
+TEST(TMatrixTest, ConversionFromValidVectorOfRows) {     // преобразование из корректного вектора строк
+    TVector<TVector<int>> rows(3);
+    for (int i = 0; i < 3; ++i)
+        rows[i] = TVector<int>(3, i);
+    rows[0][1] = 5;
+    rows[2][2] = 9;
+
+    ASSERT_NO_THROW(TMatrix<int> m(rows));
+    TMatrix<int> m(rows);
+    EXPECT_EQ(3, m.GetSize());
+    EXPECT_EQ(5, m[0][1]);
+    EXPECT_EQ(9, m[2][2]);
+}
+
+TEST(TMatrixTest, ConversionFromInvalidVectorOfRows) {     // преобразование из некорректных данных
+    TVector<TVector<int>> rows(3);
+    ASSERT_THROW(TMatrix<int> m(rows), std::invalid_argument);
+
+    rows[0] = TVector<int>(3, 0);
+    rows[1] = TVector<int>(4, 1);
+    rows[2] = TVector<int>(3, 2);
+    ASSERT_THROW(TMatrix<int> m(rows), std::invalid_argument);
+
+    rows[1] = TVector<int>(3, 0);
+    ASSERT_THROW(TMatrix<int> m(rows), std::invalid_argument);
+
+    TVector<TVector<int>> shifted(3, 1);
+    ASSERT_THROW(TMatrix<int> m(shifted), std::invalid_argument);
+
+    TVector<TVector<int>> big(MAX_MATRIX_SIZE + 1);
+    ASSERT_THROW(TMatrix<int> m(big), std::invalid_argument);
+}
+
 TEST(TVectorTest, InvalidStartIndex) {           // некорректный StartIndex
     ASSERT_THROW(TVector<int> v(5, -1), std::invalid_argument);
     ASSERT_THROW(TVector<int> v(5, 6), std::invalid_argument);

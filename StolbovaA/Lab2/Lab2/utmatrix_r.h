@@ -1,6 +1,7 @@
 #pragma once
 #include "../../../includes/Lab2/utmatrix.h"
 #include <stdexcept>
+#include <new>
 
 namespace utmatrix_detail {
     inline int CheckMatrixSize(int s) {
@@ -11,6 +12,23 @@ namespace utmatrix_detail {
         return s;
     }
 }
+
+template <class ValType> 
+inline const TVector<TVector<ValType>>& CheckMatrixData(const TVector<TVector<ValType>>& mt) {
+    const int s = mt.GetSize();
+    if (s > MAX_MATRIX_SIZE)
+        throw std::invalid_argument("Размер матрицы превышает MAX_MATRIX_SIZE");
+    if (mt.GetStartIndex() != 0)
+        throw std::invalid_argument("Вектор строк должен иметь начальный индекс 0");
+    for (int i = 0; i < s; ++i) {
+        if (mt[i].GetSize() != s)
+            throw std::invalid_argument("Длина строки не равна порядку матрицы");
+        if (mt[i].GetStartIndex() != i)
+            throw std::invalid_argument("Начальный индекс строки i должен быть равен i");
+    }
+    return mt;
+}
+
 template <class ValType>
 TVector<ValType>::TVector(int s, int si) {
     if (s <= 0)
@@ -23,7 +41,12 @@ TVector<ValType>::TVector(int s, int si) {
     StartIndex = si;
     int count = Size - StartIndex;
     if (count > 0) {
-        pVector = new ValType[count]();
+        try {
+            pVector = new ValType[count]();
+        }
+        catch (const std::bad_alloc&) {
+            throw std::runtime_error("Не удалось выделить память под элементы вектора");
+        }
     }
     else {
         pVector = nullptr;
@@ -36,7 +59,12 @@ TVector<ValType>::TVector(const TVector& v) {
     StartIndex = v.StartIndex;
     int count = Size - StartIndex;
     if (count > 0) {
-        pVector = new ValType[count];
+        try {
+            pVector = new ValType[count];
+        }
+        catch (const std::bad_alloc&) {
+            throw std::runtime_error("Не удалось выделить память под элементы вектора");
+        }
         for (int i = 0; i < count; i++) {
             pVector[i] = v.pVector[i];
         }
@@ -186,7 +214,7 @@ template <class ValType>
 TMatrix<ValType>::TMatrix(const TMatrix<ValType>& mt) : TVector<TVector<ValType>>(mt) {}
 
 template <class ValType>
-TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt) : TVector<TVector<ValType>>(mt) {}
+TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt) : TVector<TVector<ValType>>(CheckMatrixData(mt)) {}
 
 template <class ValType>
 bool TMatrix<ValType>::operator==(const TMatrix& mt) const {
