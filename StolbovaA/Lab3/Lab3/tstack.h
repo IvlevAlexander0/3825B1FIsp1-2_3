@@ -9,6 +9,7 @@ private:
     int count;
 
     void Resize();
+    static T* CopyArray(const T* src, int newCapacity, int n);
 
 public:
     TStack();
@@ -33,25 +34,18 @@ TStack<T>::TStack() : capacity(10), count(0) {
 }
 
 template <class T>
-TStack<T>::TStack(const TStack& s) : capacity(s.capacity), count(s.count) {
-    data = new T[capacity];
-    for (int i = 0; i < count; i++) {
-        data[i] = s.data[i];
-    }
-}
+TStack<T>::TStack(const TStack& s) : data(CopyArray(s.data, s.capacity, s.count)), capacity(s.capacity), count(s.count) {}
 
 template <class T>
 TStack<T>::~TStack() {
     delete[] data;
+    data = nullptr;
 }
 
 template <class T>
 TStack<T>& TStack<T>::operator=(const TStack& s) {
     if (this != &s) {
-        T* newData = new T[s.capacity];  // сначала выделяем память, потом удаляем старую
-        for (int i = 0; i < s.count; i++) {
-            newData[i] = s.data[i];
-        }
+        T* newData = CopyArray(s.data, s.capacity, s.count);    // сначала копируем, потом удаляем старую память
         delete[] data;
         data = newData;
         capacity = s.capacity;
@@ -79,12 +73,24 @@ bool TStack<T>::operator!=(const TStack& s) const {
 }
 
 template <class T>
+T* TStack<T>::CopyArray(const T* src, int newCapacity, int n) {
+    T* result = new T[newCapacity];
+    try {
+        for (int i = 0; i < n; i++) {
+            result[i] = src[i];
+        }
+    }
+    catch (...) {
+        delete[] result;
+        throw;
+    }
+    return result;
+}
+
+template <class T>
 void TStack<T>::Resize() {
     int newCapacity = capacity * 2;
-    T* newData = new T[newCapacity];
-    for (int i = 0; i < count; i++) {
-        newData[i] = data[i];
-    }
+    T* newData = CopyArray(data, newCapacity, count);
     delete[] data;
     data = newData;
     capacity = newCapacity;
