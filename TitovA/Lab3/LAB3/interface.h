@@ -1,32 +1,37 @@
 #pragma once
 #include <iostream>
+#include <string>
 
 template <class T>
 class TStack {
 private:
 	struct Node
-	{ 
+	{
 		T data;
 		Node* next;
 	};
-	
+
 	Node* top;
 	int size;
 public:
-	
+
 	void Push(const T& value);  // Добавляем элемент.
-	
+
 	T Pop();  // Удаляем и получаем элемент.
-	
+
 	T& Top();  // Получаем верхний элемент.
-	
+
 	bool IsEmpty() const;  // Проверяем пустой ли стек.
-	
-	int Size() const ;  // Получаем кол элементов стека.
-	
+
+	int Size() const;  // Получаем кол элементов стека.
+
 	void Clear();  // Очищаем стек.
 
 	TStack();  // Конструктор
+
+	TStack(const TStack<T>& stack);  // Конструктор копирования
+
+	TStack<T>& operator=(const TStack<T>& stack);  // Оператор присваивания
 
 	~TStack();  // Деструктор
 };
@@ -36,15 +41,15 @@ class TPostfix
 private:
 	std::string infix;  // Строка хранит изначальную форму записи.
 	std::string postfix;  // Стркоа хранит постфиксную форму записи
-	
+
 	int GetPriority(const std::string& op) const;  // Приоритет операций
-	
+
 	bool IsUnaryMinus(size_t pos) const;  // проверка на унарный минус
 
 	std::string ReadNumber(size_t& pos) const; // чтение токенами числа
 
 	std::string ReadIdentifier(size_t& pos) const;  // Чтение токенами буквы\буквы-цифры\ln
-	
+
 	void SkipSpaces(size_t& pos) const;  // Пропуск пробела
 
 	bool IsOperator(char ch) const; // Проверка на оператор

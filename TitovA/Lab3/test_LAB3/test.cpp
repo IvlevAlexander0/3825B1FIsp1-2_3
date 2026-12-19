@@ -77,6 +77,123 @@ TEST(StackTests, RejectsAccessToEmptyStack)
     EXPECT_THROW(stack.Top(), std::out_of_range);
 }
 
+TEST(StackTests, EmptyStackHasZeroSize)
+{
+    TStack<int> stack;
+
+    EXPECT_TRUE(stack.IsEmpty());
+    EXPECT_EQ(stack.Size(), 0);
+
+    stack.Clear();
+
+    EXPECT_TRUE(stack.IsEmpty());
+    EXPECT_EQ(stack.Size(), 0);
+    EXPECT_THROW(stack.Pop(), std::out_of_range);
+    EXPECT_THROW(stack.Top(), std::out_of_range);
+}
+
+TEST(StackTests, BecomesEmptyAfterLastPop)
+{
+    TStack<int> stack;
+    stack.Push(5);
+
+    EXPECT_EQ(stack.Pop(), 5);
+    EXPECT_TRUE(stack.IsEmpty());
+    EXPECT_EQ(stack.Size(), 0);
+    EXPECT_THROW(stack.Pop(), std::out_of_range);
+    EXPECT_THROW(stack.Top(), std::out_of_range);
+
+    stack.Push(7);
+    EXPECT_EQ(stack.Top(), 7);
+}
+
+TEST(StackTests, CopyConstructorPreservesOrderAndIndependence)
+{
+    TStack<int> source;
+    source.Push(1);
+    source.Push(2);
+    source.Push(3);
+
+    TStack<int> copy(source);
+
+    EXPECT_EQ(copy.Size(), 3);
+    copy.Top() = 30;
+    EXPECT_EQ(source.Top(), 3);
+    EXPECT_EQ(copy.Pop(), 30);
+    EXPECT_EQ(copy.Pop(), 2);
+    EXPECT_EQ(copy.Pop(), 1);
+    EXPECT_TRUE(copy.IsEmpty());
+    EXPECT_EQ(source.Size(), 3);
+}
+
+TEST(StackTests, CopiesEmptyStack)
+{
+    TStack<int> source;
+    TStack<int> copy(source);
+
+    EXPECT_TRUE(copy.IsEmpty());
+    EXPECT_EQ(copy.Size(), 0);
+    EXPECT_THROW(copy.Pop(), std::out_of_range);
+}
+
+TEST(StackTests, AssignmentReplacesContentsAndIsIndependent)
+{
+    TStack<std::string> source;
+    source.Push("first");
+    source.Push("second");
+
+    TStack<std::string> target;
+    target.Push("old");
+
+    target = source;
+
+    EXPECT_EQ(target.Size(), 2);
+    source.Clear();
+    EXPECT_EQ(target.Pop(), "second");
+    EXPECT_EQ(target.Pop(), "first");
+    EXPECT_TRUE(target.IsEmpty());
+}
+
+TEST(StackTests, AssignsEmptyStack)
+{
+    TStack<int> source;
+    TStack<int> target;
+    target.Push(1);
+
+    target = source;
+
+    EXPECT_TRUE(target.IsEmpty());
+    EXPECT_EQ(target.Size(), 0);
+    EXPECT_THROW(target.Top(), std::out_of_range);
+}
+
+TEST(StackTests, AssignsToEmptyStack)
+{
+    TStack<int> source;
+    source.Push(1);
+    source.Push(2);
+    TStack<int> target;
+
+    target = source;
+
+    EXPECT_EQ(target.Pop(), 2);
+    EXPECT_EQ(target.Pop(), 1);
+    EXPECT_EQ(source.Size(), 2);
+}
+
+TEST(StackTests, SelfAssignmentPreservesContents)
+{
+    TStack<int> stack;
+    stack.Push(1);
+    stack.Push(2);
+
+    stack = stack;
+
+    EXPECT_EQ(stack.Size(), 2);
+    EXPECT_EQ(stack.Pop(), 2);
+    EXPECT_EQ(stack.Pop(), 1);
+}
+
 // преобразование выражений
 
 TEST(PostfixTests, ConvertsSimpleAddition)
@@ -193,6 +310,48 @@ TEST(PostfixTests, RejectsIncorrectNumber)
     EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
 }
 
+TEST(PostfixTests, RejectsUnmatchedClosingParenthesis)
+{
+    TPostfix expr("2 + 3)");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
+TEST(PostfixTests, RejectsTrailingOperator)
+{
+    TPostfix expr("2 +");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
+TEST(PostfixTests, RejectsEmptyParentheses)
+{
+    TPostfix expr("()");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
+TEST(PostfixTests, RejectsLogarithmWithoutParentheses)
+{
+    TPostfix expr("ln 5");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
+TEST(PostfixTests, RejectsInvalidCharacter)
+{
+    TPostfix expr("2 + @");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
+TEST(PostfixTests, RejectsImplicitMultiplication)
+{
+    TPostfix expr("2(3 + 4)");
+
+    EXPECT_THROW(expr.ToPostfix(), std::runtime_error);
+}
+
 // вычисление выражений
 
 TEST(CalculateTests, AddsNumbers)
@@ -287,6 +446,41 @@ TEST(CalculateTests, UsesVariableOnlyOnce)
     std::cin.rdbuf(oldInput);
 
     EXPECT_DOUBLE_EQ(result, 10.0);
+}
+
+TEST(CalculateTests, RejectsDivisionByZero)
+{
+    TPostfix expr("8 / 0");
+
+    EXPECT_THROW(expr.Calculate(), std::runtime_error);
+}
+
+TEST(CalculateTests, RejectsDivisionByComputedZero)
+{
+    TPostfix expr("8 / (3 - 3)");
+
+    EXPECT_THROW(expr.Calculate(), std::runtime_error);
+}
+
+TEST(CalculateTests, RejectsLogarithmOfZero)
+{
+    TPostfix expr("ln(0)");
+
+    EXPECT_THROW(expr.Calculate(), std::domain_error);
+}
+
+TEST(CalculateTests, RejectsLogarithmOfNegativeNumber)
+{
+    TPostfix expr("ln(-1)");
+
+    EXPECT_THROW(expr.Calculate(), std::domain_error);
+}
+
+TEST(CalculateTests, RejectsMalformedExpression)
+{
+    TPostfix expr("2 + * 3");
+
+    EXPECT_THROW(expr.Calculate(), std::runtime_error);
 }
 
 // проверка позиций ошибок

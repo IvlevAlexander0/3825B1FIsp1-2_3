@@ -7,6 +7,7 @@
 #include <sstream>
 #include <unordered_map>
 #include <cmath>
+#include <utility>
 
 
 // Описание методов класса TStak
@@ -17,13 +18,44 @@ TStack<T>::TStack() : top(nullptr), size(0)
 }
 
 template <class T>
+TStack<T>::TStack(const TStack<T>& stack) : top(nullptr), size(0)
+{
+	Node** next = &top;
+
+	try
+	{
+		for (const Node* current = stack.top; current != nullptr; current = current->next)
+		{
+			*next = new Node{ current->data, nullptr };
+			next = &((*next)->next);
+			size++;
+		}
+	}
+	catch (...)
+	{
+		Clear();
+		throw;
+	}
+}
+
+template <class T>
+TStack<T>& TStack<T>::operator=(const TStack<T>& stack)
+{
+	if (this == &stack)
+		return *this;
+
+	TStack<T> temp(stack);
+
+	std::swap(top, temp.top);
+	std::swap(size, temp.size);
+
+	return *this;
+}
+
+template <class T>
 void TStack<T>::Push(const T& value) {
 
-	Node* newNode = new Node;
-
-	newNode->data = value;
-
-	newNode->next = top;
+	Node* newNode = new Node{ value, top };
 
 	top = newNode;
 
