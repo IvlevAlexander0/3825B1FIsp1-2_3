@@ -3,6 +3,7 @@
 #include "../Lab1/tbitfield.cpp"
 #include "../Lab1/tset.cpp"
 #include <sstream>
+#include <stdexcept>
 
 
 //TBitField — проверка основных методов
@@ -499,7 +500,7 @@ TEST(TBitFieldTest, InputInvalidBit)
 
     EXPECT_TRUE(stream.fail());
 
-    
+
     EXPECT_EQ(bf.GetBit(4), 1);
     EXPECT_EQ(bf.GetBit(0), 0);
 }
@@ -760,15 +761,7 @@ TEST(TSetTest, UnionDifferentPowers)
     b.InsElem(3);
     b.InsElem(4);
 
-    TSet result = a + b;
-
-    EXPECT_EQ(result.GetMaxPower(), 5);
-
-    EXPECT_EQ(result.IsMember(0), 1);
-    EXPECT_EQ(result.IsMember(1), 1);
-    EXPECT_EQ(result.IsMember(2), 0);
-    EXPECT_EQ(result.IsMember(3), 1);
-    EXPECT_EQ(result.IsMember(4), 1);
+    EXPECT_THROW(a + b, std::invalid_argument);
 }
 
 TEST(TSetTest, IntersectionDifferentPowers)
@@ -785,15 +778,7 @@ TEST(TSetTest, IntersectionDifferentPowers)
     b.InsElem(3);
     b.InsElem(4);
 
-    TSet result = a * b;
-
-    EXPECT_EQ(result.GetMaxPower(), 5);
-
-    EXPECT_EQ(result.IsMember(0), 1);
-    EXPECT_EQ(result.IsMember(1), 0);
-    EXPECT_EQ(result.IsMember(2), 0);
-    EXPECT_EQ(result.IsMember(3), 1);
-    EXPECT_EQ(result.IsMember(4), 0);
+    EXPECT_THROW(a * b, std::invalid_argument);
 }
 
 //проверяем обратный порядок размеров
@@ -809,13 +794,7 @@ TEST(TSetTest, UnionLongerFirstSet)
     b.InsElem(1);
     b.InsElem(3);
 
-    TSet result = a + b;
-
-    EXPECT_EQ(result.GetMaxPower(), 8);
-    EXPECT_EQ(result.IsMember(0), 1);
-    EXPECT_EQ(result.IsMember(1), 1);
-    EXPECT_EQ(result.IsMember(3), 1);
-    EXPECT_EQ(result.IsMember(7), 1);
+    EXPECT_THROW(a + b, std::invalid_argument);
 }
 
 TEST(TSetTest, IntersectionLongerFirstSet)
@@ -831,13 +810,7 @@ TEST(TSetTest, IntersectionLongerFirstSet)
     b.InsElem(2);
     b.InsElem(3);
 
-    TSet result = a * b;
-
-    EXPECT_EQ(result.GetMaxPower(), 8);
-    EXPECT_EQ(result.IsMember(0), 1);
-    EXPECT_EQ(result.IsMember(2), 1);
-    EXPECT_EQ(result.IsMember(3), 0);
-    EXPECT_EQ(result.IsMember(7), 0);
+    EXPECT_THROW(a * b, std::invalid_argument);
 }
 
 //проверяем операции с пустым множеством
@@ -849,10 +822,7 @@ TEST(TSetTest, UnionWithEmptySet)
 
     b.InsElem(2);
 
-    TSet result = a + b;
-
-    EXPECT_EQ(result.GetMaxPower(), 5);
-    EXPECT_EQ(result.IsMember(2), 1);
+    EXPECT_THROW(a + b, std::invalid_argument);
 }
 
 TEST(TSetTest, IntersectionWithEmptySet)
@@ -862,16 +832,34 @@ TEST(TSetTest, IntersectionWithEmptySet)
 
     b.InsElem(2);
 
-    TSet result = a * b;
-
-    EXPECT_EQ(result.GetMaxPower(), 5);
-
-    for (int i = 0; i < 5; i++)
-        EXPECT_EQ(result.IsMember(i), 0);
+    EXPECT_THROW(a * b, std::invalid_argument);
 }
 
 
 //TSet — дополнение и сравнение
+TEST(TSetTest, OperationsWithEmptySetOfSamePower)
+{
+    TSet a(5);
+    TSet b(5);
+
+    b.InsElem(2);
+
+    EXPECT_EQ(a + b, b);
+    EXPECT_EQ(a * b, a);
+    EXPECT_EQ(b + a, b);
+    EXPECT_EQ(b * a, a);
+}
+
+TEST(TSetTest, OperationsWithZeroPowerSets)
+{
+    TSet a(0);
+    TSet b(0);
+
+    EXPECT_EQ((a + b).GetMaxPower(), 0);
+    EXPECT_EQ((a * b).GetMaxPower(), 0);
+    EXPECT_EQ(a == b, 1);
+}
+
 TEST(TSetTest, Complement)
 {
     TSet a(5);
@@ -911,8 +899,8 @@ TEST(TSetTest, CompareDifferentPowers)
     TSet a(4);
     TSet b(5);
 
-    EXPECT_EQ(a == b, 0);
-    EXPECT_EQ(a != b, 1);
+    EXPECT_THROW(a == b, std::invalid_argument);
+    EXPECT_THROW(a != b, std::invalid_argument);
 }
 
 
@@ -950,7 +938,7 @@ TEST(TSetTest, ConvertToBitField)
 TEST(TSetTest, OutputOperator)
 {
     TSet s(5);
-    
+
     s.InsElem(1);
     s.InsElem(3);
 
