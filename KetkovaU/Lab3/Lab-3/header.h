@@ -1,0 +1,689 @@
+
+#pragma once
+
+#include <iostream>
+#include <string>
+#include <vector>
+#include <map>
+#include <cmath>
+#include <stdexcept>
+#include <cctype>
+
+using namespace std;
+
+
+template <class T>
+class TStack
+{
+private:
+    T* data;
+    int capacity;
+    int count;
+
+    void Resize()
+    {
+        int newCapacity = capacity * 2;
+        T* newData = new T[newCapacity];
+
+        for (int i = 0; i < count; i++)
+            newData[i] = data[i];
+
+        delete[] data;
+        data = newData;
+        capacity = newCapacity;
+    }
+
+public:
+    TStack()
+    {
+        capacity = 10;
+        count = 0;
+        data = new T[capacity];
+    }
+
+    TStack(const TStack& other)
+    {
+        capacity = other.capacity;
+        count = other.count;
+        data = new T[capacity];
+
+        for (int i = 0; i < count; i++)
+            data[i] = other.data[i];
+    }
+
+    TStack& operator=(const TStack& other)
+    {
+        if (this != &other)
+        {
+            T* newData = new T[other.capacity];
+
+            for (int i = 0; i < other.count; i++)
+                newData[i] = other.data[i];
+
+            delete[] data;
+
+            data = newData;
+            capacity = other.capacity;
+            count = other.count;
+        }
+
+        return *this;
+    }
+
+    ~TStack()
+    {
+        delete[] data;
+    }
+
+    void Push(const T& value)
+    {
+        if (count == capacity)
+            Resize();
+
+        data[count] = value;
+        count++;
+    }
+
+    T Pop()
+    {
+        if (IsEmpty())
+            throw runtime_error("Stack is empty");
+
+        count--;
+        return data[count];
+    }
+
+    T& Top()
+    {
+        if (IsEmpty())
+            throw runtime_error("Stack is empty");
+
+        return data[count - 1];
+    }
+
+    const T& Top() const
+    {
+        if (IsEmpty())
+            throw runtime_error("Stack is empty");
+
+        return data[count - 1];
+    }
+
+    bool IsEmpty() const
+    {
+        return count == 0;
+    }
+
+    int Size() const
+    {
+        return count;
+    }
+
+    void Clear()
+    {
+        count = 0;
+    }
+};
+
+
+class ExpressionError : public runtime_error
+{
+private:
+    vector<int> positions;
+
+public:
+    ExpressionError(const string& message, int position)
+        : runtime_error(message)
+    {
+        positions.push_back(position);
+    }
+
+    const vector<int>& GetPositions() const
+    {
+        return positions;
+    }
+};
+
+
+class TPostfix
+{
+private:
+
+    struct Token
+    {
+        string value;
+        int position;
+        int type;
+
+        Token()
+        {
+            value = "";
+            position = 0;
+            type = 0;
+        }
+
+        Token(string v, int p, int t)
+        {
+            value = v;
+            position = p;
+            type = t;
+        }
+    };
+
+    // 0 - число
+    // 1 - переменная
+    // 2 - операция
+    // 3 - открывающая скобка
+    // 4 - закрывающая скобка
+    // 5 - функция
+
+    string expression;
+    vector<Token> postfix;
+
+    int Priority(const string& op) const
+    {
+        if (op == "~")
+            return 3;
+
+        if (op == "*" || op == "/")
+            return 2;
+
+        if (op == "+" || op == "-")
+            return 1;
+
+        return 0;
+    }
+
+    bool IsDigitOrDot(char c) const
+    {
+        return isdigit(static_cast<unsigned char>(c)) || c == '.';
+    }
+
+    vector<Token> Tokenize() const
+    {
+        vector<Token> tokens;
+
+        int i = 0;
+
+        while (i < (int)expression.length())
+        {
+            char c = expression[i];
+
+            if (isspace(static_cast<unsigned char>(c)))
+            {
+                i++;
+                continue;
+            }
+
+
+            if (IsDigitOrDot(c))
+            {
+                int start = i;
+                int digits = 0;
+
+                while (i < (int)expression.length() &&
+                    isdigit(static_cast<unsigned char>(expression[i])))
+                {
+                    digits++;
+                    i++;
+                }
+
+                if (i < (int)expression.length() &&
+                    expression[i] == '.')
+                {
+                    i++;
+
+                    while (i < (int)expression.length() &&
+                        isdigit(static_cast<unsigned char>(expression[i])))
+                    {
+                        digits++;
+                        i++;
+                    }
+                }
+
+                if (digits == 0)
+                    throw ExpressionError("Incorrect number", start + 1);
+
+
+                if (i < (int)expression.length() &&
+                    (expression[i] == 'e' || expression[i] == 'E'))
+                {
+                    i++;
+
+                    if (i < (int)expression.length() &&
+                        (expression[i] == '+' || expression[i] == '-'))
+                    {
+                        i++;
+                    }
+
+                    int exponentDigits = 0;
+
+                    while (i < (int)expression.length() &&
+                        isdigit(static_cast<unsigned char>(expression[i])))
+                    {
+                        exponentDigits++;
+                        i++;
+                    }
+
+                    if (exponentDigits == 0)
+                        throw ExpressionError("Incorrect exponent", start + 1);
+                }
+
+                tokens.push_back(Token(
+                    expression.substr(start, i - start),
+                    start + 1, 0));
+
+                continue;
+            }
+
+
+            if (isalpha(static_cast<unsigned char>(c)) || c == '_')
+            {
+                int start = i;
+
+                while (i < (int)expression.length() &&
+                    (isalnum(static_cast<unsigned char>(expression[i])) ||
+                        expression[i] == '_'))
+                {
+                    i++;
+                }
+
+                string name = expression.substr(start, i - start);
+
+                if (name == "ln")
+                    tokens.push_back(Token(name, start + 1, 5));
+                else
+                    tokens.push_back(Token(name, start + 1, 1));
+
+                continue;
+            }
+
+
+            if (c == '+' || c == '-' || c == '*' || c == '/')
+            {
+                tokens.push_back(Token(string(1, c), i + 1, 2));
+                i++;
+                continue;
+            }
+
+
+            if (c == '(')
+            {
+                tokens.push_back(Token("(", i + 1, 3));
+                i++;
+                continue;
+            }
+
+            if (c == ')')
+            {
+                tokens.push_back(Token(")", i + 1, 4));
+                i++;
+                continue;
+            }
+
+            throw ExpressionError("Unknown character", i + 1);
+        }
+
+        return tokens;
+    }
+
+
+    void Convert()
+    {
+        postfix.clear();
+
+        vector<Token> tokens = Tokenize();
+
+        TStack<Token> operators;
+
+        bool expectingOperand = true;
+        bool hasToken = false;
+        bool waitingForFunctionBracket = false;
+
+        int lastOperatorPosition = 1;
+
+        for (int i = 0; i < (int)tokens.size(); i++)
+        {
+            Token current = tokens[i];
+
+            if (waitingForFunctionBracket && current.type != 3)
+                throw ExpressionError(
+                    "Function must have parentheses",
+                    current.position);
+
+
+            if (current.type == 0 || current.type == 1)
+            {
+                if (!expectingOperand)
+                    throw ExpressionError(
+                        "Missing operator", current.position);
+
+                postfix.push_back(current);
+
+                expectingOperand = false;
+                hasToken = true;
+            }
+
+
+            else if (current.type == 5)
+            {
+                if (!expectingOperand)
+                    throw ExpressionError(
+                        "Missing operator before function",
+                        current.position);
+
+                if (i + 1 >= (int)tokens.size() ||
+                    tokens[i + 1].type != 3)
+                {
+                    throw ExpressionError(
+                        "Function must have parentheses",
+                        current.position);
+                }
+
+                operators.Push(current);
+                waitingForFunctionBracket = true;
+                hasToken = true;
+            }
+
+
+            else if (current.type == 3)
+            {
+                if (!expectingOperand)
+                    throw ExpressionError(
+                        "Missing operator before parenthesis",
+                        current.position);
+
+                operators.Push(current);
+
+                expectingOperand = true;
+                waitingForFunctionBracket = false;
+                hasToken = true;
+            }
+
+
+            else if (current.type == 4)
+            {
+                if (expectingOperand)
+                    throw ExpressionError(
+                        "Missing operand before closing parenthesis",
+                        current.position);
+
+                bool foundLeft = false;
+
+                while (!operators.IsEmpty())
+                {
+                    if (operators.Top().type == 3)
+                    {
+                        operators.Pop();
+                        foundLeft = true;
+                        break;
+                    }
+
+                    postfix.push_back(operators.Pop());
+                }
+
+                if (!foundLeft)
+                    throw ExpressionError(
+                        "Unmatched closing parenthesis",
+                        current.position);
+
+                if (!operators.IsEmpty() &&
+                    operators.Top().type == 5)
+                {
+                    postfix.push_back(operators.Pop());
+                }
+
+                expectingOperand = false;
+            }
+
+            else if (current.type == 2)
+            {
+                string op = current.value;
+
+                if (expectingOperand)
+                {
+                    if (op != "-")
+                        throw ExpressionError(
+                            "Operator without left operand",
+                            current.position);
+
+                    op = "~";
+                    current.value = "~";
+                }
+
+                while (!operators.IsEmpty() &&
+                    operators.Top().type == 2)
+                {
+                    string topOp = operators.Top().value;
+
+                    if (Priority(topOp) > Priority(op) ||
+                        (Priority(topOp) == Priority(op) && op != "~"))
+                    {
+                        postfix.push_back(operators.Pop());
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                operators.Push(current);
+
+                expectingOperand = true;
+                lastOperatorPosition = current.position;
+            }
+        }
+
+
+        if (!hasToken)
+            throw ExpressionError("Empty expression", 1);
+
+
+        if (expectingOperand)
+            throw ExpressionError(
+                "Expression ends with operator",
+                lastOperatorPosition);
+
+
+        while (!operators.IsEmpty())
+        {
+            Token top = operators.Pop();
+
+            if (top.type == 3)
+                throw ExpressionError(
+                    "Unmatched opening parenthesis",
+                    top.position);
+
+            if (top.type == 5)
+                throw ExpressionError(
+                    "Function without argument",
+                    top.position);
+
+            postfix.push_back(top);
+        }
+    }
+
+
+    vector<string> GetVariables() const
+    {
+        vector<string> variables;
+
+        for (int i = 0; i < (int)postfix.size(); i++)
+        {
+            if (postfix[i].type == 1)
+            {
+                bool found = false;
+
+                for (int j = 0; j < (int)variables.size(); j++)
+                {
+                    if (variables[j] == postfix[i].value)
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    variables.push_back(postfix[i].value);
+            }
+        }
+
+        return variables;
+    }
+
+public:
+
+
+    TPostfix(const string& expr)
+    {
+        expression = expr;
+        Convert();
+    }
+
+
+    string GetExpression() const
+    {
+        return expression;
+    }
+
+
+    string GetPostfix() const
+    {
+        string result;
+
+        for (int i = 0; i < (int)postfix.size(); i++)
+        {
+            if (i > 0)
+                result += " ";
+
+            result += postfix[i].value;
+        }
+
+        return result;
+    }
+
+
+    double Calculate(const map<string, double>& variables) const
+    {
+        TStack<double> numbers;
+
+        for (int i = 0; i < (int)postfix.size(); i++)
+        {
+            Token current = postfix[i];
+
+
+            if (current.type == 0)
+            {
+                double value = stod(current.value);
+
+                if (!isfinite(value))
+                    throw runtime_error("Number overflow");
+
+                numbers.Push(value);
+            }
+
+
+            else if (current.type == 1)
+            {
+                if (variables.find(current.value) == variables.end())
+                    throw runtime_error(
+                        "Unknown variable: " + current.value);
+
+                double value = variables.at(current.value);
+
+                if (!isfinite(value))
+                    throw runtime_error("Incorrect variable value");
+
+                numbers.Push(value);
+            }
+
+
+            else if (current.value == "~")
+            {
+                if (numbers.Size() < 1)
+                    throw runtime_error("Incorrect postfix expression");
+
+                double a = numbers.Pop();
+
+                numbers.Push(-a);
+            }
+
+            // Функция ln
+
+            else if (current.value == "ln")
+            {
+                if (numbers.Size() < 1)
+                    throw runtime_error("Incorrect postfix expression");
+
+                double a = numbers.Pop();
+
+                if (a <= 0)
+                    throw runtime_error(
+                        "Logarithm argument must be positive");
+
+                numbers.Push(log(a));
+            }
+
+
+            else
+            {
+                if (numbers.Size() < 2)
+                    throw runtime_error("Incorrect postfix expression");
+
+                double b = numbers.Pop();
+                double a = numbers.Pop();
+
+                if (current.value == "+")
+                    numbers.Push(a + b);
+
+                else if (current.value == "-")
+                    numbers.Push(a - b);
+
+                else if (current.value == "*")
+                    numbers.Push(a * b);
+
+                else if (current.value == "/")
+                {
+                    if (b == 0)
+                        throw runtime_error("Division by zero");
+
+                    numbers.Push(a / b);
+                }
+            }
+
+            if (!numbers.IsEmpty() &&
+                !isfinite(numbers.Top()))
+            {
+                throw runtime_error("Calculation overflow");
+            }
+        }
+
+        if (numbers.Size() != 1)
+            throw runtime_error("Incorrect postfix expression");
+
+        return numbers.Pop();
+    }
+
+
+    double Calculate() const
+    {
+        map<string, double> variables;
+
+        vector<string> names = GetVariables();
+
+        for (int i = 0; i < (int)names.size(); i++)
+        {
+            double value;
+
+            cout << "Enter " << names[i] << ": ";
+            cin >> value;
+
+            if (!cin || !isfinite(value))
+                throw runtime_error("Incorrect variable value");
+
+            variables[names[i]] = value;
+        }
+
+        return Calculate(variables);
+    }
+};
