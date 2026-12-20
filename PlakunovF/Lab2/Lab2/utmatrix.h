@@ -180,8 +180,8 @@ private:
 
         for (int i = 0; i < n; ++i) {
             const TVector<ValType>& row = mt[i];
-            if (row.GetSize() != n || row.GetStartIndex() != 0)
-                throw std::invalid_argument("Все строки исходной матрицы должны иметь размер N и StartIndex = 0");
+            if (row.GetSize() != n || row.GetStartIndex() != i)
+                throw std::invalid_argument("Каждая строка должна иметь размер N и StartIndex, равный номеру строки");
         }
         return n;
     }
@@ -201,22 +201,6 @@ public:
             for (int j = i; j < n; ++j)
                 this->pVector[i][j] = mt[i][j];
         }
-    }
-
-    void SetElement(int row, int col, const ValType& val) {
-        if (row < 0 || row >= this->Size || col < 0 || col >= this->Size)
-            throw std::out_of_range("Индекс вне диапазона");
-        if (col < row)
-            throw std::out_of_range("Нельзя изменять элементы ниже главной диагонали");
-        this->pVector[row][col] = val;
-    }
-
-    ValType GetElement(int row, int col) const {
-        if (row < 0 || row >= this->Size || col < 0 || col >= this->Size)
-            throw std::out_of_range("Индекс вне диапазона");
-        if (col < row)
-            return ValType{};
-        return this->pVector[row][col];
     }
 
     bool operator==(const TMatrix& mt) const {

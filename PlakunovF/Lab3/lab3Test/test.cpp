@@ -1,4 +1,3 @@
-#include "pch.h"
 #include <gtest/gtest.h>
 #include <map>
 #include <cmath>
@@ -187,4 +186,54 @@ TEST(TPostfixTest, UnclosedBracket)
 TEST(TPostfixTest, UnknownSymbol)
 {
     EXPECT_THROW(TPostfix p("2+a$"), std::invalid_argument);
+}
+
+TEST(TStackTest, SelfAssignment)
+{
+    TStack<int> st(3);
+    st.Push(11);
+    st.Push(22);
+
+    st = st;
+
+    EXPECT_EQ(st.Pop(), 22);
+    EXPECT_EQ(st.Pop(), 11);
+    EXPECT_TRUE(st.IsEmpty());
+}
+
+TEST(TStackTest, TopOnEmptyStack)
+{
+    TStack<int> st(2);
+
+    EXPECT_THROW(st.Top(), std::invalid_argument);
+}
+
+TEST(TPostfixTest, UnaryMinusAfterAddition)
+{
+    TPostfix p("5+-2");
+    EXPECT_DOUBLE_EQ(p.Calculate({}), 3.0);
+}
+
+TEST(TPostfixTest, UnaryMinusAfterMultiplication)
+{
+    TPostfix p("5*-2");
+    EXPECT_DOUBLE_EQ(p.Calculate({}), -10.0);
+}
+
+TEST(TPostfixTest, UnaryMinusAfterDivision)
+{
+    TPostfix p("8/-2");
+    EXPECT_DOUBLE_EQ(p.Calculate({}), -4.0);
+}
+
+TEST(TPostfixTest, UnaryMinusAfterSubtraction)
+{
+    TPostfix p("5--2");
+    EXPECT_DOUBLE_EQ(p.Calculate({}), 7.0);
+}
+
+TEST(TPostfixTest, MinusBeforeExp)
+{
+    TPostfix p("-exp(1)");
+    EXPECT_NEAR(p.Calculate({}), -std::exp(1.0), 0.000001);
 }

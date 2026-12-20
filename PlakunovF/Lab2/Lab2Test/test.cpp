@@ -1,7 +1,9 @@
 #include "pch.h"
-#include "../Lab2/utmatrix.h"
+#include <gtest/gtest.h>
+#include "utmatrix.h"
+#include <sstream>
 
-// Тесты для TVector
+// ---------------- TVector ----------------
 
 TEST(TVectorTest, DefaultConstructor) {
     TVector<int> v;
@@ -10,98 +12,99 @@ TEST(TVectorTest, DefaultConstructor) {
     for (int i = 0; i < 10; ++i) EXPECT_EQ(v[i], 0);
 }
 
-TEST(TVectorTest, CustomConstructorAndAccess) {
-    TVector<int> v(5, 2);
-    EXPECT_EQ(v.GetSize(), 5);
+TEST(TVectorTest, CompactStorageAndOffsetAccess) {
+    TVector<int> v(6, 2);
+    EXPECT_EQ(v.GetSize(), 6);
     EXPECT_EQ(v.GetStartIndex(), 2);
     EXPECT_THROW(v[0], std::out_of_range);
     EXPECT_THROW(v[1], std::out_of_range);
-    v[2] = 10;
-    v[4] = 60;
+    v[2] = 10; v[5] = 40;
     EXPECT_EQ(v[2], 10);
-    EXPECT_EQ(v[3], 0);
-    EXPECT_EQ(v[4], 60);
-    EXPECT_THROW(v[5], std::out_of_range);
+    EXPECT_EQ(v[5], 40);
+    EXPECT_THROW(v[6], std::out_of_range);
 }
 
 TEST(TVectorTest, EmptyStoredPart) {
     TVector<int> v(4, 4);
     EXPECT_EQ(v.GetSize(), 4);
     EXPECT_EQ(v.GetStartIndex(), 4);
+    std::ostringstream out;
+    out << v;
+    EXPECT_EQ(out.str(), "0 0 0 0");
 }
 
 TEST(TVectorTest, InvalidConstructorArguments) {
     EXPECT_THROW((TVector<int>(-1, 0)), std::invalid_argument);
-    EXPECT_THROW((TVector<int>(MAX_VECTOR_SIZE + 1, 0)), std::invalid_argument);
     EXPECT_THROW((TVector<int>(3, -1)), std::invalid_argument);
     EXPECT_THROW((TVector<int>(3, 4)), std::invalid_argument);
+    EXPECT_THROW((TVector<int>(MAX_VECTOR_SIZE + 1, 0)), std::invalid_argument);
 }
 
 TEST(TVectorTest, CopyConstructorAndAssignment) {
-    TVector<int> v1(3, 0);
-    v1[0] = 1; v1[1] = 2; v1[2] = 3;
-    TVector<int> v2(v1);
-    EXPECT_TRUE(v1 == v2);
-    TVector<int> v3(1);
-    v3 = v1;
-    EXPECT_TRUE(v3 == v1);
-    v3[0] = 99;
-    EXPECT_EQ(v1[0], 1);
+    TVector<int> a(5, 2);
+    a[2] = 7; a[4] = 9;
+    TVector<int> b(a);
+    EXPECT_TRUE(a == b);
+    TVector<int> c;
+    c = a;
+    EXPECT_TRUE(a == c);
+    c[2] = 100;
+    EXPECT_EQ(a[2], 7);
 }
 
-TEST(TVectorTest, AdditionAndSubtraction) {
-    TVector<int> v1(3);
-    v1[0] = 1; v1[1] = 2; v1[2] = 3;
-    TVector<int> v2(3);
-    v2[0] = 10; v2[1] = 20; v2[2] = 30;
-    TVector<int> sum = v1 + v2;
-    EXPECT_EQ(sum[0], 11); EXPECT_EQ(sum[1], 22); EXPECT_EQ(sum[2], 33);
-    TVector<int> diff = v2 - v1;
-    EXPECT_EQ(diff[0], 9); EXPECT_EQ(diff[1], 18); EXPECT_EQ(diff[2], 27);
+TEST(TVectorTest, ArithmeticOperations) {
+    TVector<int> a(5, 2), b(5, 2);
+    a[2] = 1; a[3] = 2; a[4] = 3;
+    b[2] = 4; b[3] = 5; b[4] = 6;
+    auto sum = a + b;
+    auto diff = b - a;
+    EXPECT_EQ(sum[2], 5); EXPECT_EQ(sum[4], 9);
+    EXPECT_EQ(diff[2], 3); EXPECT_EQ(diff[4], 3);
+    EXPECT_EQ(a * b, 32);
+    EXPECT_EQ((a + 2)[3], 4);
+    EXPECT_EQ((a - 1)[4], 2);
+    EXPECT_EQ((a * 3)[2], 3);
 }
 
-TEST(TVectorTest, ScalarOperations) {
-    TVector<int> v(3);
-    v[0] = 1; v[1] = 2; v[2] = 3;
-    EXPECT_EQ((v + 10)[0], 11);
-    EXPECT_EQ((v - 1)[0], 0);
-    EXPECT_EQ((v * 2)[2], 6);
-}
-
-TEST(TVectorTest, DotProduct) {
-    TVector<int> v1(3), v2(3);
-    v1[0] = 1; v1[1] = 2; v1[2] = 3;
-    v2[0] = 4; v2[1] = 5; v2[2] = 6;
-    EXPECT_EQ(v1 * v2, 32);
-}
-
-TEST(TVectorTest, IndexOutOfBounds) {
-    TVector<int> v(5, 0);
-    EXPECT_THROW(v[-1], std::out_of_range);
-    EXPECT_THROW(v[5], std::out_of_range);
-}
-
-TEST(TVectorTest, DifferentSizesAndStartIndicesThrow) {
-    TVector<int> v1(3, 0), v2(4, 0), v3(3, 2);
-    EXPECT_THROW(v1 + v2, std::invalid_argument);
-    EXPECT_THROW(v1 - v2, std::invalid_argument);
-    EXPECT_THROW(v1 * v2, std::invalid_argument);
-    EXPECT_THROW(v1 + v3, std::invalid_argument);
-    EXPECT_THROW(v1 - v3, std::invalid_argument);
-    EXPECT_THROW(v1 * v3, std::invalid_argument);
+TEST(TVectorTest, IncompatibleVectorsThrow) {
+    TVector<int> a(3, 0), b(4, 0), c(3, 1);
+    EXPECT_THROW(a + b, std::invalid_argument);
+    EXPECT_THROW(a - b, std::invalid_argument);
+    EXPECT_THROW(a * b, std::invalid_argument);
+    EXPECT_THROW(a + c, std::invalid_argument);
 }
 
 TEST(TVectorTest, EqualityAndInequality) {
-    TVector<int> a(4, 2), b(4, 2), c(4, 1);
-    a[2] = b[2] = 7;
+    TVector<int> a(3, 1), b(3, 1), c(3, 0);
+    a[1] = b[1] = 5;
     EXPECT_TRUE(a == b);
     EXPECT_FALSE(a != b);
     EXPECT_TRUE(a != c);
 }
 
-// Тесты для TMatrix
+TEST(TVectorTest, StreamInputOutput) {
+    TVector<int> v(5, 2);
+    std::istringstream input("11 22 33");
+    input >> v;
+    EXPECT_TRUE(input.good() || input.eof());
+    EXPECT_EQ(v[2], 11); EXPECT_EQ(v[4], 33);
+    std::ostringstream output;
+    output << v;
+    EXPECT_EQ(output.str(), "0 0 11 22 33");
+}
 
-TEST(TMatrixTest, ConstructorAndStructure) {
+TEST(TVectorTest, FailedInputDoesNotChangeObject) {
+    TVector<int> v(3, 1);
+    v[1] = 8; v[2] = 9;
+    std::istringstream input("100 bad");
+    input >> v;
+    EXPECT_EQ(v[1], 8);
+    EXPECT_EQ(v[2], 9);
+}
+
+// ---------------- TMatrix ----------------
+
+TEST(TMatrixTest, ConstructorAndCompactRows) {
     TMatrix<int> m(3);
     EXPECT_EQ(m.GetSize(), 3);
     EXPECT_EQ(m[0].GetSize(), 3); EXPECT_EQ(m[0].GetStartIndex(), 0);
@@ -110,51 +113,45 @@ TEST(TMatrixTest, ConstructorAndStructure) {
     EXPECT_THROW(m[1][0], std::out_of_range);
 }
 
-TEST(TMatrixTest, SetAndGetElements) {
+TEST(TMatrixTest, SetGetAndLowerTriangle) {
     TMatrix<int> m(3);
-    m[0][0] = 1; m[0][1] = 2; m[0][2] = 3;
-    m[1][1] = 5; m[1][2] = 6; m[2][2] = 9;
+    m[0][0] = 1; m[0][2] = 3;
+    m[1][1] = 5; m[2][2] = 9;
     EXPECT_EQ(m[0][0], 1);
-    EXPECT_EQ(m[1][2], 6);
-    EXPECT_EQ(m[2][2], 9);
-    EXPECT_EQ(m.GetElement(1, 0), 0);
-    EXPECT_EQ(m.GetElement(2, 1), 0);
-    EXPECT_THROW(m.SetElement(1, 0, 5), std::out_of_range);
-    EXPECT_THROW(m.SetElement(3, 3, 5), std::out_of_range);
+    EXPECT_EQ(m[0][2], 3);
+    EXPECT_THROW(m[2][1] = 7, std::out_of_range);
+    EXPECT_THROW(m[3][3] = 7, std::out_of_range);
+    EXPECT_THROW(m[-1][0], std::out_of_range);
 }
 
-TEST(TMatrixTest, AdditionAndSubtraction) {
-    TMatrix<int> m1(2), m2(2);
-    m1[0][0] = 1; m1[0][1] = 2; m1[1][1] = 3;
-    m2[0][0] = 10; m2[0][1] = 20; m2[1][1] = 30;
-    TMatrix<int> sum = m1 + m2;
-    EXPECT_EQ(sum[0][0], 11); EXPECT_EQ(sum[0][1], 22); EXPECT_EQ(sum[1][1], 33);
-    TMatrix<int> diff = m2 - m1;
-    EXPECT_EQ(diff[0][0], 9); EXPECT_EQ(diff[0][1], 18); EXPECT_EQ(diff[1][1], 27);
+TEST(TMatrixTest, AdditionSubtractionAndSizeMismatch) {
+    TMatrix<int> a(2), b(2), c(3);
+    a[0][0] = 1; a[0][1] = 2; a[1][1] = 3;
+    b[0][0] = 10; b[0][1] = 20; b[1][1] = 30;
+    auto sum = a + b;
+    auto diff = b - a;
+    EXPECT_EQ(sum[0][1], 22);
+    EXPECT_EQ(sum[1][1], 33);
+    EXPECT_EQ(diff[0][0], 9);
+    EXPECT_THROW(a + c, std::invalid_argument);
+    EXPECT_THROW(a - c, std::invalid_argument);
 }
 
-TEST(TMatrixTest, CopyAssignAndCompare) {
-    TMatrix<int> m1(2);
-    m1[0][0] = 1; m1[0][1] = 2; m1[1][1] = 3;
-    TMatrix<int> m2(m1);
-    EXPECT_TRUE(m1 == m2);
-    EXPECT_FALSE(m1 != m2);
-    TMatrix<int> m3(1);
-    m3 = m1;
-    EXPECT_TRUE(m3 == m1);
-    m3[0][0] = 99;
-    EXPECT_TRUE(m3 != m1);
-}
-
-TEST(TMatrixTest, DifferentSizesThrow) {
-    TMatrix<int> m1(2), m2(3);
-    EXPECT_THROW(m1 + m2, std::invalid_argument);
-    EXPECT_THROW(m1 - m2, std::invalid_argument);
+TEST(TMatrixTest, CopyAssignmentAndComparison) {
+    TMatrix<int> a(2);
+    a[0][1] = 12;
+    TMatrix<int> b(a);
+    EXPECT_TRUE(a == b);
+    TMatrix<int> c;
+    c = a;
+    EXPECT_TRUE(c == a);
+    c[0][1] = 99;
+    EXPECT_TRUE(c != a);
 }
 
 TEST(TMatrixTest, InvalidSizes) {
-    EXPECT_THROW((TMatrix<int>(-1)), std::invalid_argument);
     EXPECT_THROW((TMatrix<int>(0)), std::invalid_argument);
+    EXPECT_THROW((TMatrix<int>(-1)), std::invalid_argument);
     EXPECT_THROW((TMatrix<int>(MAX_MATRIX_SIZE + 1)), std::invalid_argument);
     EXPECT_NO_THROW((TMatrix<int>(1)));
 }
@@ -162,8 +159,8 @@ TEST(TMatrixTest, InvalidSizes) {
 TEST(TMatrixTest, ConversionFromFullSquareVector) {
     TVector<TVector<int>> source(3);
     for (int i = 0; i < 3; ++i) {
-        source[i] = TVector<int>(3, 0);
-        for (int j = 0; j < 3; ++j) source[i][j] = 10 * i + j;
+        source[i] = TVector<int>(3, i);
+        for (int j = i; j < 3; ++j) source[i][j] = 10 * i + j;
     }
     TMatrix<int> m(source);
     EXPECT_EQ(m[0][2], 2);
@@ -174,19 +171,42 @@ TEST(TMatrixTest, ConversionFromFullSquareVector) {
 TEST(TMatrixTest, ConversionRejectsWrongRowSize) {
     TVector<TVector<int>> source(3);
     source[0] = TVector<int>(3, 0);
-    source[1] = TVector<int>(2, 0);
-    source[2] = TVector<int>(3, 0);
+    source[1] = TVector<int>(2, 1);
+    source[2] = TVector<int>(3, 2);
     EXPECT_THROW((TMatrix<int>(source)), std::invalid_argument);
 }
 
 TEST(TMatrixTest, ConversionRejectsWrongRowStartIndex) {
     TVector<TVector<int>> source(2);
     source[0] = TVector<int>(2, 0);
-    source[1] = TVector<int>(2, 1);
+    source[1] = TVector<int>(2, 0);
     EXPECT_THROW((TMatrix<int>(source)), std::invalid_argument);
 }
 
-TEST(TMatrixTest, ConversionRejectsWrongOuterStartIndex) {
+TEST(TMatrixTest, ConversionRejectsNonzeroOuterStartIndex) {
     TVector<TVector<int>> source(3, 1);
     EXPECT_THROW((TMatrix<int>(source)), std::invalid_argument);
+}
+
+TEST(TMatrixTest, MatrixStreamInputOutput) {
+    TMatrix<int> m(2);
+    std::istringstream input("1 2 3");
+    input >> m;
+    EXPECT_EQ(m[0][0], 1);
+    EXPECT_EQ(m[0][1], 2);
+    EXPECT_EQ(m[1][1], 3);
+    std::ostringstream output;
+    output << m;
+    EXPECT_EQ(output.str(), "1 2\n0 3");
+}
+
+TEST(TMatrixTest, FailedMatrixInputDoesNotChangeObject) {
+    TMatrix<int> m(2);
+    m[0][0] = 7;
+    m[0][1] = 8;
+    m[1][1] = 9;
+    std::istringstream input("1 invalid");
+    input >> m;
+    EXPECT_EQ(m[0][0], 7);
+    EXPECT_EQ(m[1][1], 9);
 }

@@ -164,7 +164,7 @@ private:
                 i++;
             }
             else if (ch == '+' || ch == '-' || ch == '*' || ch == '/') {
-                if (ch == '-' && wait == 0) {
+                if (ch == '-' && (wait == 0 || wait == 2)) {
                     tokens.push_back("~"); // унарный минус
                     wait = 2;
                 }
@@ -206,12 +206,22 @@ private:
                     rpnTokens.push_back(st.Pop());
                 }
                 st.Pop();
-            }
-            else if (isOperator(t)) {
-                while (!st.IsEmpty() && prio(st.Top()) >= prio(t)) {
+
+                if (!st.IsEmpty() && st.Top() == "exp") {
                     rpnTokens.push_back(st.Pop());
                 }
-                st.Push(t);
+            }
+            else if (isOperator(t)) {
+                if (t == "~" || t == "exp") {
+                    st.Push(t);
+                }
+                else {
+                    while (!st.IsEmpty() && st.Top() != "(" &&
+                        prio(st.Top()) >= prio(t)) {
+                        rpnTokens.push_back(st.Pop());
+                    }
+                    st.Push(t);
+                }
             }
             else {
                 rpnTokens.push_back(t);
