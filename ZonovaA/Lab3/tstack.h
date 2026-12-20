@@ -13,8 +13,14 @@ private:
     void Resize() {
         int newVol = vol * 2;
         T* newData = new T[newVol];
-        for (int i = 0; i < count; ++i) {
-            newData[i] = data[i];
+        try {
+            for (int i = 0; i < count; ++i) {
+                newData[i] = data[i];
+            }
+        }
+        catch (...) {
+            delete[] newData;
+            throw;
         }
         delete[] data;
         data = newData;
@@ -32,13 +38,41 @@ public:
         vol = other.vol;
         count = other.count;
         data = new T[vol];
-        for (int i = 0; i < count; ++i) {
-            data[i] = other.data[i];
+        try {
+            for (int i = 0; i < count; ++i) {
+                data[i] = other.data[i];
+            }
         }
+        catch (...) {
+            delete[] data;
+            throw;
+        }
+    }
+    //оператор присваивания
+    TStack& operator=(const TStack& other) {
+        if (this == &other) {
+            return *this;
+        }
+        T* newData = new T[other.vol];
+        try {
+            for (int i = 0; i < other.count; ++i) {
+                newData[i] = other.data[i];
+            }
+        }
+        catch (...) {
+            delete[] newData;
+            throw;
+        }
+        delete[] data;
+        data = newData;
+        vol = other.vol;
+        count = other.count;
+        return *this;
     }
     //деструктор
     ~TStack() {
         delete[] data;
+        data = nullptr;
     }
     //добавление элемента
     void push(const T& value) {
