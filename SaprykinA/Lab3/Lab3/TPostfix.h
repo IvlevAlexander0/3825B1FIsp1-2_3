@@ -307,8 +307,44 @@ private:
         }
     };
 
+    std::vector<Token> InsertImplicitMultiply(const std::vector<Token>& tokens) const {
+        auto endsOperand = [](Kind k) {
+            return k == Kind::Number ||
+                k == Kind::Variable ||
+                k == Kind::RightParen;
+            };
+
+        auto startsOperand = [](Kind k) {
+            return k == Kind::Number ||
+                k == Kind::Variable ||
+                k == Kind::Cos ||
+                k == Kind::LeftParen;
+            };
+
+        std::vector<Token> result;
+        result.reserve(tokens.size() * 2);
+
+        for (size_t i = 0; i < tokens.size(); ++i) {
+            result.push_back(tokens[i]);
+
+            if (i + 1 < tokens.size() &&
+                endsOperand(tokens[i].kind) &&
+                startsOperand(tokens[i + 1].kind)) {
+                result.push_back(Token{
+                    Kind::Multiply,
+                    "*",
+                    T{},
+                    tokens[i].pos
+                    });
+            }
+        }
+
+        return result;
+    }
+
     std::vector<Token> BuildPostfix() const {
         std::vector<Token> tokens = Tokenize();
+        tokens = InsertImplicitMultiply(tokens);
         Parser parser(tokens);
         parser.Parse();
         return parser.output;

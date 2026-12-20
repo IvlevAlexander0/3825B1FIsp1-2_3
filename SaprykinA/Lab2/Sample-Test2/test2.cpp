@@ -1,17 +1,27 @@
-#include "pch.h" 
+#include "pch.h"
 #include <stdexcept>
-#include "../Lab2/utmatrix_reliz.h" 
+#include "../Lab2/utmatrix_reliz.h"
 
-// TVector 
+// TVector
 
 TEST(TVectorTest, ConstructorAndProperties) {
-    TVector<int> v(10, 3); 
+    TVector<int> v(10, 3);
     EXPECT_EQ(v.GetSize(), 10);
     EXPECT_EQ(v.GetStartIndex(), 3);
 
     EXPECT_THROW(v[2], std::out_of_range);
     EXPECT_THROW(v[10], std::out_of_range);
     EXPECT_NO_THROW(v[3]);
+}
+
+TEST(TVectorTest, InvalidConstructorArguments) {
+    EXPECT_THROW(TVector<int>(-1, 0), std::invalid_argument);
+    EXPECT_THROW(TVector<int>(5, -1), std::invalid_argument);
+    EXPECT_THROW(TVector<int>(5, 5), std::invalid_argument);
+    EXPECT_THROW(TVector<int>(5, 6), std::invalid_argument);
+    EXPECT_THROW(TVector<int>(MAX_VECTOR_SIZE + 1, 0), std::invalid_argument);
+
+    EXPECT_NO_THROW(TVector<int>(0, 0));
 }
 
 TEST(TVectorTest, ElementAccessAndEquality) {
@@ -42,6 +52,11 @@ TEST(TVectorTest, ScalarOperations) {
     EXPECT_EQ(res2[1], 2);
     EXPECT_EQ(res2[2], 4);
     EXPECT_EQ(res2[3], 6);
+
+    TVector<int> res3 = v - 1;
+    EXPECT_EQ(res3[1], 0);
+    EXPECT_EQ(res3[2], 1);
+    EXPECT_EQ(res3[3], 2);
 }
 
 TEST(TVectorTest, VectorOperations) {
@@ -56,8 +71,47 @@ TEST(TVectorTest, VectorOperations) {
     EXPECT_EQ(sum[1], 7);
     EXPECT_EQ(sum[2], 9);
 
-    int dot = v1 * v2; 
+    TVector<int> diff = v2 - v1;
+    EXPECT_EQ(diff[0], 3);
+    EXPECT_EQ(diff[1], 3);
+    EXPECT_EQ(diff[2], 3);
+
+    int dot = v1 * v2;
     EXPECT_EQ(dot, 32);
+}
+
+TEST(TVectorTest, OperationsRequireCompatibleVectors) {
+    TVector<int> a(3, 0);
+    TVector<int> b(4, 0);
+
+    EXPECT_THROW(a + b, std::invalid_argument);
+    EXPECT_THROW(a - b, std::invalid_argument);
+    EXPECT_THROW(a * b, std::invalid_argument);
+
+    TVector<int> c(3, 0);
+    TVector<int> d(3, 1);
+
+    EXPECT_THROW(c + d, std::invalid_argument);
+    EXPECT_THROW(c - d, std::invalid_argument);
+    EXPECT_THROW(c * d, std::invalid_argument);
+}
+
+TEST(TVectorTest, CopyAndAssignment) {
+    TVector<int> v(4, 1);
+    v[1] = 1; v[2] = 2; v[3] = 3;
+
+    TVector<int> copy(v);
+    EXPECT_TRUE(copy == v);
+
+    copy[1] = 100;
+    EXPECT_FALSE(copy == v);
+
+    TVector<int> assigned(2, 0);
+    assigned = v;
+    EXPECT_TRUE(assigned == v);
+
+    assigned = assigned; // самоприсваивание
+    EXPECT_TRUE(assigned == v);
 }
 
 // TMatrix
@@ -74,6 +128,13 @@ TEST(TMatrixTest, ConstructorAndStructure) {
 
     EXPECT_THROW(m[1][0], std::out_of_range);
     EXPECT_NO_THROW(m[1][1]);
+}
+
+TEST(TMatrixTest, InvalidConstructorArguments) {
+    EXPECT_THROW(TMatrix<int>(-1), std::invalid_argument);
+    EXPECT_THROW(TMatrix<int>(MAX_MATRIX_SIZE + 1), std::invalid_argument);
+
+    EXPECT_NO_THROW(TMatrix<int>(0));
 }
 
 TEST(TMatrixTest, MatrixAdditionAndSubtraction) {
@@ -95,4 +156,31 @@ TEST(TMatrixTest, MatrixAdditionAndSubtraction) {
     EXPECT_EQ(diff[0][0], 9);
     EXPECT_EQ(diff[0][1], 18);
     EXPECT_EQ(diff[1][1], 27);
+}
+
+TEST(TMatrixTest, OperationsRequireSameSize) {
+    TMatrix<int> a(2);
+    TMatrix<int> b(3);
+
+    EXPECT_THROW(a + b, std::invalid_argument);
+    EXPECT_THROW(a - b, std::invalid_argument);
+}
+
+TEST(TMatrixTest, CopyAndAssignment) {
+    TMatrix<int> m(2);
+    m[0][0] = 1; m[0][1] = 2;
+    m[1][1] = 3;
+
+    TMatrix<int> copy(m);
+    EXPECT_TRUE(copy == m);
+
+    copy[0][0] = 100;
+    EXPECT_FALSE(copy == m);
+
+    TMatrix<int> assigned(3);
+    assigned = m;
+    EXPECT_TRUE(assigned == m);
+
+    assigned = assigned; // самоприсваивание
+    EXPECT_TRUE(assigned == m);
 }
