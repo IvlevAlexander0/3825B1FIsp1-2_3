@@ -1,8 +1,8 @@
-#include "pch.h"
 
+#include "pch.h"
 #include "header.h"
 #include <gtest/gtest.h>
-
+#include <limits>
 
 TEST(StackTest, EmptyStack)
 {
@@ -48,6 +48,8 @@ TEST(StackTest, Resize)
 
     for (int i = 99; i >= 0; i--)
         EXPECT_EQ(stack.Pop(), i);
+
+    EXPECT_TRUE(stack.IsEmpty());
 }
 
 TEST(StackTest, CopyConstructor)
@@ -77,6 +79,7 @@ TEST(StackTest, Assignment)
 
     EXPECT_EQ(second.Pop(), 20);
     EXPECT_EQ(second.Pop(), 10);
+
     EXPECT_EQ(first.Size(), 2);
 }
 
@@ -94,16 +97,54 @@ TEST(StackTest, PopEmptyStack)
 {
     TStack<int> stack;
 
-    EXPECT_THROW(stack.Pop(), runtime_error);
+    EXPECT_THROW(stack.Pop(), std::runtime_error);
 }
 
 TEST(StackTest, TopEmptyStack)
 {
     TStack<int> stack;
 
-    EXPECT_THROW(stack.Top(), runtime_error);
+    EXPECT_THROW(stack.Top(), std::runtime_error);
 }
 
+TEST(StackTest, Clear)
+{
+    TStack<int> stack;
+
+    stack.Push(1);
+    stack.Push(2);
+    stack.Push(3);
+
+    stack.Clear();
+
+    EXPECT_TRUE(stack.IsEmpty());
+    EXPECT_EQ(stack.Size(), 0);
+}
+
+TEST(StackTest, PushAfterClear)
+{
+    TStack<int> stack;
+
+    stack.Push(10);
+    stack.Clear();
+    stack.Push(20);
+
+    EXPECT_EQ(stack.Top(), 20);
+    EXPECT_EQ(stack.Size(), 1);
+}
+
+TEST(StackTest, MultipleResizes)
+{
+    TStack<int> stack;
+
+    for (int i = 0; i < 1000; i++)
+        stack.Push(i);
+
+    EXPECT_EQ(stack.Size(), 1000);
+
+    for (int i = 999; i >= 0; i--)
+        EXPECT_EQ(stack.Pop(), i);
+}
 
 TEST(PostfixTest, GetExpression)
 {
@@ -111,7 +152,6 @@ TEST(PostfixTest, GetExpression)
 
     EXPECT_EQ(expr.GetExpression(), "2 + 3 * 4");
 }
-
 
 TEST(PostfixTest, BasicPostfix)
 {
@@ -148,18 +188,70 @@ TEST(PostfixTest, NegativeAfterBracket)
     EXPECT_EQ(expr.GetPostfix(), "2 3 ~ *");
 }
 
-TEST(PostfixTest, SeveralUnaryMinuses)
-{
-    TPostfix expr("--5");
-
-    EXPECT_EQ(expr.Calculate({}), 5);
-}
-
 TEST(PostfixTest, NegativeAfterOperator)
 {
     TPostfix expr("5 * -2");
 
     EXPECT_EQ(expr.Calculate({}), -10);
+}
+
+TEST(PostfixTest, UnaryMinusAfterDivision)
+{
+    TPostfix expr("10 / -2");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), -5);
+}
+
+TEST(PostfixTest, SeveralUnaryMinuses)
+{
+    TPostfix expr("--5");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 5);
+}
+
+TEST(PostfixTest, ThreeUnaryMinuses)
+{
+    TPostfix expr("---5");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), -5);
+}
+
+TEST(PostfixTest, FourUnaryMinuses)
+{
+    TPostfix expr("----5");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 5);
+}
+
+TEST(PostfixTest, UnaryMinusBeforeParentheses)
+{
+    TPostfix expr("-(2 + 3)");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), -5);
+}
+
+TEST(PostfixTest, UnaryMinusBeforeNestedParentheses)
+{
+    TPostfix expr("-((2 + 3) * 2)");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), -10);
+}
+
+TEST(PostfixTest, UnaryMinusBeforeVariable)
+{
+    TPostfix expr("-x");
+
+    std::map<std::string, double> variables;
+    variables["x"] = 7;
+
+    EXPECT_DOUBLE_EQ(expr.Calculate(variables), -7);
+}
+
+TEST(PostfixTest, UnaryMinusWithMultiplication)
+{
+    TPostfix expr("-2 * -3");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 6);
 }
 
 TEST(PostfixTest, LnPostfix)
@@ -176,6 +268,36 @@ TEST(PostfixTest, NestedLn)
     EXPECT_EQ(expr.GetPostfix(), "10 ln ln");
 }
 
+TEST(PostfixTest, LnWithNegativeArgumentPostfix)
+{
+    TPostfix expr("ln(-2)");
+
+    EXPECT_EQ(expr.GetPostfix(), "2 ~ ln");
+}
+
+TEST(PostfixTest, LnWithExpression)
+{
+    TPostfix expr("ln(2 + 3)");
+
+    EXPECT_EQ(expr.GetPostfix(), "2 3 + ln");
+}
+
+TEST(PostfixTest, LnAfterMultiplication)
+{
+    TPostfix expr("2 * ln(4)");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 2 * std::log(4.0));
+}
+
+TEST(PostfixTest, MultipleFunctions)
+{
+    TPostfix expr("ln(2) + ln(4)");
+
+    EXPECT_NEAR(
+        expr.Calculate({}),
+        std::log(2.0) + std::log(4.0),
+        0.000000001);
+}
 
 TEST(PostfixTest, Addition)
 {
@@ -226,11 +348,46 @@ TEST(PostfixTest, RealNumbers)
     EXPECT_DOUBLE_EQ(expr.Calculate({}), 5);
 }
 
+TEST(PostfixTest, FractionWithoutIntegerPart)
+{
+    TPostfix expr(".5 + .5");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 1);
+}
+
+TEST(PostfixTest, FractionWithoutDecimalPart)
+{
+    TPostfix expr("5. + 2");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 7);
+}
+
+TEST(PostfixTest, VerySmallNumber)
+{
+    TPostfix expr("0.000001 * 1000000");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 1);
+}
+
 TEST(PostfixTest, ScientificNotation)
 {
     TPostfix expr("1e2 + 5");
 
     EXPECT_DOUBLE_EQ(expr.Calculate({}), 105);
+}
+
+TEST(PostfixTest, ScientificNotationNegativeExponent)
+{
+    TPostfix expr("1e-2 * 100");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 1);
+}
+
+TEST(PostfixTest, ScientificNotationPositiveExponent)
+{
+    TPostfix expr("2e+2");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 200);
 }
 
 TEST(PostfixTest, NegativeAtBeginning)
@@ -247,9 +404,23 @@ TEST(PostfixTest, NegativeAfterOpeningBracket)
     EXPECT_DOUBLE_EQ(expr.Calculate({}), -6);
 }
 
-TEST(PostfixTest, SeveralNegativeSigns)
+TEST(PostfixTest, NegativeResult)
 {
-    TPostfix expr("--5");
+    TPostfix expr("2 - 10");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), -8);
+}
+
+TEST(PostfixTest, ZeroResult)
+{
+    TPostfix expr("5 - 5");
+
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 0);
+}
+
+TEST(PostfixTest, DivisionWithNegativeNumbers)
+{
+    TPostfix expr("-10 / -2");
 
     EXPECT_DOUBLE_EQ(expr.Calculate({}), 5);
 }
@@ -273,7 +444,7 @@ TEST(PostfixTest, LnWithVariable)
 {
     TPostfix expr("ln(x)");
 
-    map<string, double> variables;
+    std::map<std::string, double> variables;
     variables["x"] = 1;
 
     EXPECT_DOUBLE_EQ(expr.Calculate(variables), 0);
@@ -283,21 +454,34 @@ TEST(PostfixTest, LnNegativeArgument)
 {
     TPostfix expr("ln(-2)");
 
-    EXPECT_THROW(expr.Calculate({}), runtime_error);
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
 TEST(PostfixTest, LnZero)
 {
     TPostfix expr("ln(0)");
 
-    EXPECT_THROW(expr.Calculate({}), runtime_error);
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
 TEST(PostfixTest, NestedLnCalculation)
 {
     TPostfix expr("ln(ln(10))");
 
-    EXPECT_NEAR(expr.Calculate({}), log(log(10.0)), 0.000000001);
+    EXPECT_NEAR(
+        expr.Calculate({}),
+        std::log(std::log(10.0)),
+        0.000000001);
+}
+
+TEST(PostfixTest, LnVerySmallPositiveNumber)
+{
+    TPostfix expr("ln(0.000001)");
+
+    EXPECT_NEAR(
+        expr.Calculate({}),
+        std::log(0.000001),
+        0.000000001);
 }
 
 
@@ -305,7 +489,7 @@ TEST(PostfixTest, OneVariable)
 {
     TPostfix expr("x + 5");
 
-    map<string, double> variables;
+    std::map<std::string, double> variables;
     variables["x"] = 10;
 
     EXPECT_DOUBLE_EQ(expr.Calculate(variables), 15);
@@ -315,7 +499,7 @@ TEST(PostfixTest, SeveralVariables)
 {
     TPostfix expr("x * y + z");
 
-    map<string, double> variables;
+    std::map<std::string, double> variables;
 
     variables["x"] = 2;
     variables["y"] = 3;
@@ -328,17 +512,57 @@ TEST(PostfixTest, UnknownVariable)
 {
     TPostfix expr("x + 2");
 
-    EXPECT_THROW(expr.Calculate({}), runtime_error);
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
 TEST(PostfixTest, RepeatedVariable)
 {
     TPostfix expr("x + x");
 
-    map<string, double> variables;
+    std::map<std::string, double> variables;
     variables["x"] = 5;
 
     EXPECT_DOUBLE_EQ(expr.Calculate(variables), 10);
+}
+
+TEST(PostfixTest, VariableWithUnderscore)
+{
+    TPostfix expr("my_value + 2");
+
+    std::map<std::string, double> variables;
+    variables["my_value"] = 3;
+
+    EXPECT_DOUBLE_EQ(expr.Calculate(variables), 5);
+}
+
+TEST(PostfixTest, VariableWithDigits)
+{
+    TPostfix expr("x1 + 2");
+
+    std::map<std::string, double> variables;
+    variables["x1"] = 3;
+
+    EXPECT_DOUBLE_EQ(expr.Calculate(variables), 5);
+}
+
+TEST(PostfixTest, InvalidVariableValue)
+{
+    TPostfix expr("x + 2");
+
+    std::map<std::string, double> variables;
+    variables["x"] = std::numeric_limits<double>::infinity();
+
+    EXPECT_THROW(expr.Calculate(variables), std::runtime_error);
+}
+
+TEST(PostfixTest, NaNVariableValue)
+{
+    TPostfix expr("x + 2");
+
+    std::map<std::string, double> variables;
+    variables["x"] = std::numeric_limits<double>::quiet_NaN();
+
+    EXPECT_THROW(expr.Calculate(variables), std::runtime_error);
 }
 
 
@@ -362,6 +586,11 @@ TEST(PostfixTest, TwoOperators)
     EXPECT_THROW(TPostfix("2 + * 3"), ExpressionError);
 }
 
+TEST(PostfixTest, TwoNumbers)
+{
+    EXPECT_THROW(TPostfix("2 3"), ExpressionError);
+}
+
 TEST(PostfixTest, MissingClosingBracket)
 {
     EXPECT_THROW(TPostfix("(2 + 3"), ExpressionError);
@@ -375,11 +604,6 @@ TEST(PostfixTest, MissingOpeningBracket)
 TEST(PostfixTest, MissingOperand)
 {
     EXPECT_THROW(TPostfix("2 +"), ExpressionError);
-}
-
-TEST(PostfixTest, TwoNumbers)
-{
-    EXPECT_THROW(TPostfix("2 3"), ExpressionError);
 }
 
 TEST(PostfixTest, IncorrectCharacter)
@@ -422,29 +646,105 @@ TEST(PostfixTest, IncorrectExponent)
     EXPECT_THROW(TPostfix("2e+"), ExpressionError);
 }
 
+TEST(PostfixTest, MissingExponentDigits)
+{
+    EXPECT_THROW(TPostfix("1e"), ExpressionError);
+}
+
+TEST(PostfixTest, MissingOperandAfterMultiplication)
+{
+    EXPECT_THROW(TPostfix("2 *"), ExpressionError);
+}
+
+TEST(PostfixTest, MissingOperandAfterDivision)
+{
+    EXPECT_THROW(TPostfix("10 /"), ExpressionError);
+}
+
+TEST(PostfixTest, PlusWithoutLeftOperand)
+{
+    EXPECT_THROW(TPostfix("+5"), ExpressionError);
+}
+
+TEST(PostfixTest, MultiplicationWithoutLeftOperand)
+{
+    EXPECT_THROW(TPostfix("*5"), ExpressionError);
+}
+
+TEST(PostfixTest, DivisionWithoutLeftOperand)
+{
+    EXPECT_THROW(TPostfix("/5"), ExpressionError);
+}
+
+TEST(PostfixTest, MissingOperatorBeforeBracket)
+{
+    EXPECT_THROW(TPostfix("2(3 + 4)"), ExpressionError);
+}
+
+TEST(PostfixTest, MissingOperatorAfterBracket)
+{
+    EXPECT_THROW(TPostfix("(2 + 3)4"), ExpressionError);
+}
+
+TEST(PostfixTest, MissingOperatorBeforeFunction)
+{
+    EXPECT_THROW(TPostfix("2 ln(3)"), ExpressionError);
+}
+
+TEST(PostfixTest, FunctionWithoutArgument)
+{
+    EXPECT_THROW(TPostfix("ln"), ExpressionError);
+}
+
+TEST(PostfixTest, UnclosedFunction)
+{
+    EXPECT_THROW(TPostfix("ln(2"), ExpressionError);
+}
+
+TEST(PostfixTest, ExtraClosingBracket)
+{
+    EXPECT_THROW(TPostfix("(2 + 3))"), ExpressionError);
+}
+
+TEST(PostfixTest, MultipleOpeningBrackets)
+{
+    EXPECT_THROW(TPostfix("(((2 + 3)"), ExpressionError);
+}
+
 
 TEST(PostfixTest, DivisionByZero)
 {
     TPostfix expr("10 / 0");
 
-    EXPECT_THROW(expr.Calculate({}), runtime_error);
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
+}
+
+TEST(PostfixTest, DivisionByNegativeZero)
+{
+    TPostfix expr("10 / -0");
+
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
 TEST(PostfixTest, CalculationOverflow)
 {
     TPostfix expr("1e308 * 1e308");
 
-    EXPECT_THROW(expr.Calculate({}), runtime_error);
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
-TEST(PostfixTest, InvalidVariableValue)
+TEST(PostfixTest, NumberOverflow)
 {
-    TPostfix expr("x + 2");
+    TPostfix expr("1e999");
 
-    map<string, double> variables;
-    variables["x"] = INFINITY;
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
+}
 
-    EXPECT_THROW(expr.Calculate(variables), runtime_error);
+TEST(PostfixTest, CalculationOverflowAfterAddition)
+{
+    TPostfix expr("1e308 + 1e308");
+
+    EXPECT_THROW(expr.Calculate({}), std::runtime_error);
 }
 
 
@@ -473,5 +773,33 @@ TEST(PostfixTest, TrailingOperatorPosition)
     {
         ASSERT_EQ(e.GetPositions().size(), 1);
         EXPECT_EQ(e.GetPositions()[0], 3);
+    }
+}
+
+TEST(PostfixTest, IncorrectCharacterPosition)
+{
+    try
+    {
+        TPostfix expr("2 + @");
+        FAIL();
+    }
+    catch (const ExpressionError& e)
+    {
+        ASSERT_EQ(e.GetPositions().size(), 1);
+        EXPECT_EQ(e.GetPositions()[0], 5);
+    }
+}
+
+TEST(PostfixTest, MissingFunctionBracketPosition)
+{
+    try
+    {
+        TPostfix expr("ln 2");
+        FAIL();
+    }
+    catch (const ExpressionError& e)
+    {
+        ASSERT_EQ(e.GetPositions().size(), 1);
+        EXPECT_EQ(e.GetPositions()[0], 1);
     }
 }
