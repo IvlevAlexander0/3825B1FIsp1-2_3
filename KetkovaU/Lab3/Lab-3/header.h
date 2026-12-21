@@ -9,9 +9,6 @@
 #include <stdexcept>
 #include <cctype>
 
-using namespace std;
-
-
 template <class T>
 class TStack
 {
@@ -35,18 +32,15 @@ private:
 
 public:
     TStack()
+        : capacity(10), count(0), data(new T[capacity])
     {
-        capacity = 10;
-        count = 0;
-        data = new T[capacity];
     }
 
     TStack(const TStack& other)
+        : capacity(other.capacity),
+          count(other.count),
+          data(new T[other.capacity])
     {
-        capacity = other.capacity;
-        count = other.count;
-        data = new T[capacity];
-
         for (int i = 0; i < count; i++)
             data[i] = other.data[i];
     }
@@ -80,23 +74,21 @@ public:
         if (count == capacity)
             Resize();
 
-        data[count] = value;
-        count++;
+        data[count++] = value;
     }
 
     T Pop()
     {
         if (IsEmpty())
-            throw runtime_error("Stack is empty");
+            throw std::runtime_error("Stack is empty");
 
-        count--;
-        return data[count];
+        return data[--count];
     }
 
     T& Top()
     {
         if (IsEmpty())
-            throw runtime_error("Stack is empty");
+            throw std::runtime_error("Stack is empty");
 
         return data[count - 1];
     }
@@ -104,7 +96,7 @@ public:
     const T& Top() const
     {
         if (IsEmpty())
-            throw runtime_error("Stack is empty");
+            throw std::runtime_error("Stack is empty");
 
         return data[count - 1];
     }
@@ -126,19 +118,19 @@ public:
 };
 
 
-class ExpressionError : public runtime_error
+class ExpressionError : public std::runtime_error
 {
 private:
-    vector<int> positions;
+    std::vector<int> positions;
 
 public:
-    ExpressionError(const string& message, int position)
-        : runtime_error(message)
+    ExpressionError(const std::string& message, int position)
+        : std::runtime_error(message)
     {
         positions.push_back(position);
     }
 
-    const vector<int>& GetPositions() const
+    const std::vector<int>& GetPositions() const
     {
         return positions;
     }
@@ -151,36 +143,32 @@ private:
 
     struct Token
     {
-        string value;
+        std::string value;
         int position;
         int type;
 
         Token()
+            : value(""), position(0), type(0)
         {
-            value = "";
-            position = 0;
-            type = 0;
         }
 
-        Token(string v, int p, int t)
+        Token(std::string v, int p, int t)
+            : value(v), position(p), type(t)
         {
-            value = v;
-            position = p;
-            type = t;
         }
     };
 
-    // 0 - число
-    // 1 - переменная
-    // 2 - операция
-    // 3 - открывающая скобка
-    // 4 - закрывающая скобка
-    // 5 - функция
+    // 0 - С‡РёСЃР»Рѕ
+    // 1 - РїРµСЂРµРјРµРЅРЅР°СЏ
+    // 2 - РѕРїРµСЂР°С†РёСЏ
+    // 3 - РѕС‚РєСЂС‹РІР°СЋС‰Р°СЏ СЃРєРѕР±РєР°
+    // 4 - Р·Р°РєСЂС‹РІР°СЋС‰Р°СЏ СЃРєРѕР±РєР°
+    // 5 - С„СѓРЅРєС†РёСЏ
 
-    string expression;
-    vector<Token> postfix;
+    std::string expression;
+    std::vector<Token> postfix;
 
-    int Priority(const string& op) const
+    int Priority(const std::string& op) const
     {
         if (op == "~")
             return 3;
@@ -196,45 +184,44 @@ private:
 
     bool IsDigitOrDot(char c) const
     {
-        return isdigit(static_cast<unsigned char>(c)) || c == '.';
+        return std::isdigit(static_cast<unsigned char>(c)) || c == '.';
     }
 
-    vector<Token> Tokenize() const
+    std::vector<Token> Tokenize() const
     {
-        vector<Token> tokens;
+        std::vector<Token> tokens;
 
         int i = 0;
 
-        while (i < (int)expression.length())
+        while (i < static_cast<int>(expression.length()))
         {
             char c = expression[i];
 
-            if (isspace(static_cast<unsigned char>(c)))
+            if (std::isspace(static_cast<unsigned char>(c)))
             {
                 i++;
                 continue;
             }
-
 
             if (IsDigitOrDot(c))
             {
                 int start = i;
                 int digits = 0;
 
-                while (i < (int)expression.length() &&
-                    isdigit(static_cast<unsigned char>(expression[i])))
+                while (i < static_cast<int>(expression.length()) &&
+                    std::isdigit(static_cast<unsigned char>(expression[i])))
                 {
                     digits++;
                     i++;
                 }
 
-                if (i < (int)expression.length() &&
+                if (i < static_cast<int>(expression.length()) &&
                     expression[i] == '.')
                 {
                     i++;
 
-                    while (i < (int)expression.length() &&
-                        isdigit(static_cast<unsigned char>(expression[i])))
+                    while (i < static_cast<int>(expression.length()) &&
+                        std::isdigit(static_cast<unsigned char>(expression[i])))
                     {
                         digits++;
                         i++;
@@ -244,13 +231,12 @@ private:
                 if (digits == 0)
                     throw ExpressionError("Incorrect number", start + 1);
 
-
-                if (i < (int)expression.length() &&
+                if (i < static_cast<int>(expression.length()) &&
                     (expression[i] == 'e' || expression[i] == 'E'))
                 {
                     i++;
 
-                    if (i < (int)expression.length() &&
+                    if (i < static_cast<int>(expression.length()) &&
                         (expression[i] == '+' || expression[i] == '-'))
                     {
                         i++;
@@ -258,8 +244,8 @@ private:
 
                     int exponentDigits = 0;
 
-                    while (i < (int)expression.length() &&
-                        isdigit(static_cast<unsigned char>(expression[i])))
+                    while (i < static_cast<int>(expression.length()) &&
+                        std::isdigit(static_cast<unsigned char>(expression[i])))
                     {
                         exponentDigits++;
                         i++;
@@ -276,19 +262,18 @@ private:
                 continue;
             }
 
-
-            if (isalpha(static_cast<unsigned char>(c)) || c == '_')
+            if (std::isalpha(static_cast<unsigned char>(c)) || c == '_')
             {
                 int start = i;
 
-                while (i < (int)expression.length() &&
-                    (isalnum(static_cast<unsigned char>(expression[i])) ||
+                while (i < static_cast<int>(expression.length()) &&
+                    (std::isalnum(static_cast<unsigned char>(expression[i])) ||
                         expression[i] == '_'))
                 {
                     i++;
                 }
 
-                string name = expression.substr(start, i - start);
+                std::string name = expression.substr(start, i - start);
 
                 if (name == "ln")
                     tokens.push_back(Token(name, start + 1, 5));
@@ -298,14 +283,12 @@ private:
                 continue;
             }
 
-
             if (c == '+' || c == '-' || c == '*' || c == '/')
             {
-                tokens.push_back(Token(string(1, c), i + 1, 2));
+                tokens.push_back(Token(std::string(1, c), i + 1, 2));
                 i++;
                 continue;
             }
-
 
             if (c == '(')
             {
@@ -332,25 +315,18 @@ private:
     {
         postfix.clear();
 
-        vector<Token> tokens = Tokenize();
+        std::vector<Token> tokens = Tokenize();
 
         TStack<Token> operators;
 
         bool expectingOperand = true;
         bool hasToken = false;
-        bool waitingForFunctionBracket = false;
 
         int lastOperatorPosition = 1;
 
-        for (int i = 0; i < (int)tokens.size(); i++)
+        for (int i = 0; i < static_cast<int>(tokens.size()); i++)
         {
             Token current = tokens[i];
-
-            if (waitingForFunctionBracket && current.type != 3)
-                throw ExpressionError(
-                    "Function must have parentheses",
-                    current.position);
-
 
             if (current.type == 0 || current.type == 1)
             {
@@ -364,7 +340,6 @@ private:
                 hasToken = true;
             }
 
-
             else if (current.type == 5)
             {
                 if (!expectingOperand)
@@ -372,7 +347,7 @@ private:
                         "Missing operator before function",
                         current.position);
 
-                if (i + 1 >= (int)tokens.size() ||
+                if (i + 1 >= static_cast<int>(tokens.size()) ||
                     tokens[i + 1].type != 3)
                 {
                     throw ExpressionError(
@@ -381,10 +356,8 @@ private:
                 }
 
                 operators.Push(current);
-                waitingForFunctionBracket = true;
                 hasToken = true;
             }
-
 
             else if (current.type == 3)
             {
@@ -396,10 +369,8 @@ private:
                 operators.Push(current);
 
                 expectingOperand = true;
-                waitingForFunctionBracket = false;
                 hasToken = true;
             }
-
 
             else if (current.type == 4)
             {
@@ -438,7 +409,7 @@ private:
 
             else if (current.type == 2)
             {
-                string op = current.value;
+                std::string op = current.value;
 
                 if (expectingOperand)
                 {
@@ -454,7 +425,7 @@ private:
                 while (!operators.IsEmpty() &&
                     operators.Top().type == 2)
                 {
-                    string topOp = operators.Top().value;
+                    std::string topOp = operators.Top().value;
 
                     if (Priority(topOp) > Priority(op) ||
                         (Priority(topOp) == Priority(op) && op != "~"))
@@ -474,16 +445,13 @@ private:
             }
         }
 
-
         if (!hasToken)
             throw ExpressionError("Empty expression", 1);
-
 
         if (expectingOperand)
             throw ExpressionError(
                 "Expression ends with operator",
                 lastOperatorPosition);
-
 
         while (!operators.IsEmpty())
         {
@@ -494,27 +462,22 @@ private:
                     "Unmatched opening parenthesis",
                     top.position);
 
-            if (top.type == 5)
-                throw ExpressionError(
-                    "Function without argument",
-                    top.position);
-
             postfix.push_back(top);
         }
     }
 
 
-    vector<string> GetVariables() const
+    std::vector<std::string> GetVariables() const
     {
-        vector<string> variables;
+        std::vector<std::string> variables;
 
-        for (int i = 0; i < (int)postfix.size(); i++)
+        for (int i = 0; i < static_cast<int>(postfix.size()); i++)
         {
             if (postfix[i].type == 1)
             {
                 bool found = false;
 
-                for (int j = 0; j < (int)variables.size(); j++)
+                for (int j = 0; j < static_cast<int>(variables.size()); j++)
                 {
                     if (variables[j] == postfix[i].value)
                     {
@@ -531,27 +494,25 @@ private:
         return variables;
     }
 
+
 public:
 
-
-    TPostfix(const string& expr)
+    TPostfix(const std::string& expr)
     {
         expression = expr;
         Convert();
     }
 
-
-    string GetExpression() const
+    std::string GetExpression() const
     {
         return expression;
     }
 
-
-    string GetPostfix() const
+    std::string GetPostfix() const
     {
-        string result;
+        std::string result;
 
-        for (int i = 0; i < (int)postfix.size(); i++)
+        for (int i = 0; i < static_cast<int>(postfix.size()); i++)
         {
             if (i > 0)
                 result += " ";
@@ -563,72 +524,75 @@ public:
     }
 
 
-    double Calculate(const map<string, double>& variables) const
+    double Calculate(const std::map<std::string, double>& variables) const
     {
         TStack<double> numbers;
 
-        for (int i = 0; i < (int)postfix.size(); i++)
+        for (int i = 0; i < static_cast<int>(postfix.size()); i++)
         {
             Token current = postfix[i];
 
-
             if (current.type == 0)
             {
-                double value = stod(current.value);
+                double value;
 
-                if (!isfinite(value))
-                    throw runtime_error("Number overflow");
+                try
+                {
+                    value = std::stod(current.value);
+                }
+                catch (const std::out_of_range&)
+                {
+                    throw std::runtime_error("Number overflow");
+                }
+
+                if (!std::isfinite(value))
+                    throw std::runtime_error("Number overflow");
 
                 numbers.Push(value);
             }
-
 
             else if (current.type == 1)
             {
                 if (variables.find(current.value) == variables.end())
-                    throw runtime_error(
+                    throw std::runtime_error(
                         "Unknown variable: " + current.value);
 
                 double value = variables.at(current.value);
 
-                if (!isfinite(value))
-                    throw runtime_error("Incorrect variable value");
+                if (!std::isfinite(value))
+                    throw std::runtime_error("Incorrect variable value");
 
                 numbers.Push(value);
             }
 
-
             else if (current.value == "~")
             {
                 if (numbers.Size() < 1)
-                    throw runtime_error("Incorrect postfix expression");
+                    throw std::runtime_error("Incorrect postfix expression");
 
                 double a = numbers.Pop();
 
                 numbers.Push(-a);
             }
 
-            // Функция ln
-
             else if (current.value == "ln")
             {
                 if (numbers.Size() < 1)
-                    throw runtime_error("Incorrect postfix expression");
+                    throw std::runtime_error("Incorrect postfix expression");
 
                 double a = numbers.Pop();
 
                 if (a <= 0)
-                    throw runtime_error(
+                    throw std::runtime_error(
                         "Logarithm argument must be positive");
 
-                numbers.Push(log(a));
+                numbers.Push(std::log(a));
             }
-
 
             else
             {
                 if (numbers.Size() < 2)
-                    throw runtime_error("Incorrect postfix expression");
+                    throw std::runtime_error("Incorrect postfix expression");
 
                 double b = numbers.Pop();
                 double a = numbers.Pop();
@@ -645,21 +609,21 @@ public:
                 else if (current.value == "/")
                 {
                     if (b == 0)
-                        throw runtime_error("Division by zero");
+                        throw std::runtime_error("Division by zero");
 
                     numbers.Push(a / b);
                 }
             }
 
             if (!numbers.IsEmpty() &&
-                !isfinite(numbers.Top()))
+                !std::isfinite(numbers.Top()))
             {
-                throw runtime_error("Calculation overflow");
+                throw std::runtime_error("Calculation overflow");
             }
         }
 
         if (numbers.Size() != 1)
-            throw runtime_error("Incorrect postfix expression");
+            throw std::runtime_error("Incorrect postfix expression");
 
         return numbers.Pop();
     }
@@ -667,19 +631,19 @@ public:
 
     double Calculate() const
     {
-        map<string, double> variables;
+        std::map<std::string, double> variables;
 
-        vector<string> names = GetVariables();
+        std::vector<std::string> names = GetVariables();
 
-        for (int i = 0; i < (int)names.size(); i++)
+        for (int i = 0; i < static_cast<int>(names.size()); i++)
         {
             double value;
 
-            cout << "Enter " << names[i] << ": ";
-            cin >> value;
+            std::cout << "Enter " << names[i] << ": ";
+            std::cin >> value;
 
-            if (!cin || !isfinite(value))
-                throw runtime_error("Incorrect variable value");
+            if (!std::cin || !std::isfinite(value))
+                throw std::runtime_error("Incorrect variable value");
 
             variables[names[i]] = value;
         }
