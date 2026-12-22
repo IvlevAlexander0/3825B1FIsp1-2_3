@@ -1,4 +1,3 @@
-
 #include "pch.h"
 #include "header.h"
 #include <gtest/gtest.h>
@@ -144,6 +143,51 @@ TEST(StackTest, MultipleResizes)
 
     for (int i = 999; i >= 0; i--)
         EXPECT_EQ(stack.Pop(), i);
+}
+
+TEST(StackTest, PushTopAtCapacity)
+{
+    TStack<std::string> stack;
+    for (int i = 0; i < 10; ++i)
+        stack.Push(std::to_string(i));
+
+    stack.Push(stack.Top());
+    ASSERT_EQ(stack.Size(), 11);
+    EXPECT_EQ(stack.Pop(), "9");
+    for (int i = 9; i >= 0; --i)
+        EXPECT_EQ(stack.Pop(), std::to_string(i));
+}
+
+TEST(StackTest, CopyAfterGrowth)
+{
+    TStack<int> original;
+    for (int i = 0; i < 41; ++i)
+        original.Push(i);
+
+    TStack<int> copy(original);
+    TStack<int> assigned;
+    assigned.Push(-1);
+    assigned = original;
+    original.Top() = 50;
+    copy.Top() = 60;
+    const TStack<int>& view = assigned;
+    EXPECT_EQ(view.Top(), 40);
+    EXPECT_EQ(original.Top(), 50);
+    EXPECT_EQ(copy.Top(), 60);
+    assigned.Clear();
+    EXPECT_THROW(view.Top(), std::runtime_error);
+    assigned.Push(7);
+    EXPECT_EQ(assigned.Pop(), 7);
+}
+
+TEST(PostfixTest, DeepExpression)
+{
+    std::string expression = "1";
+    for (int i = 0; i < 100; ++i)
+        expression = "1+(" + expression + ")";
+
+    TPostfix expr(expression);
+    EXPECT_DOUBLE_EQ(expr.Calculate({}), 101);
 }
 
 TEST(PostfixTest, GetExpression)
