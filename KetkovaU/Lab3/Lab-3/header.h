@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <iostream>
@@ -8,25 +7,30 @@
 #include <cmath>
 #include <stdexcept>
 #include <cctype>
+#include <memory>
+#include <limits>
 
 template <class T>
 class TStack
 {
 private:
-    T* data;
     int capacity;
     int count;
+    std::unique_ptr<T[]> data;
 
-    void Resize()
+    void Resize(const T& value)
     {
-        int newCapacity = capacity * 2;
-        T* newData = new T[newCapacity];
+        if (capacity > (std::numeric_limits<int>::max)() / 2)
+            throw std::length_error("Stack capacity exceeded");
+
+        const int newCapacity = capacity * 2;
+        std::unique_ptr<T[]> newData(new T[newCapacity]);
 
         for (int i = 0; i < count; i++)
             newData[i] = data[i];
 
-        delete[] data;
-        data = newData;
+        newData[count] = value;
+        data.swap(newData);
         capacity = newCapacity;
     }
 
@@ -37,9 +41,7 @@ public:
     }
 
     TStack(const TStack& other)
-        : capacity(other.capacity),
-          count(other.count),
-          data(new T[other.capacity])
+        : capacity(other.capacity), count(other.count), data(new T[capacity])
     {
         for (int i = 0; i < count; i++)
             data[i] = other.data[i];
@@ -49,32 +51,25 @@ public:
     {
         if (this != &other)
         {
-            T* newData = new T[other.capacity];
-
-            for (int i = 0; i < other.count; i++)
-                newData[i] = other.data[i];
-
-            delete[] data;
-
-            data = newData;
-            capacity = other.capacity;
-            count = other.count;
+            TStack copy(other);
+            data.swap(copy.data);
+            capacity = copy.capacity;
+            count = copy.count;
         }
 
         return *this;
     }
 
-    ~TStack()
-    {
-        delete[] data;
-    }
+    ~TStack() = default;
 
     void Push(const T& value)
     {
         if (count == capacity)
-            Resize();
+            Resize(value);
+        else
+            data[count] = value;
 
-        data[count++] = value;
+        ++count;
     }
 
     T Pop()
