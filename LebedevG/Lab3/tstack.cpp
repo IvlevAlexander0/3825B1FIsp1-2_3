@@ -6,8 +6,13 @@
 template <class T>
 void TStack<T>::Resize(int newCapacity) {
     T* newData = new T[newCapacity];
-    for (int i = 0; i < size; ++i) {
-        newData[i] = data[i];
+    try {
+        for (int i = 0; i < size; ++i) {
+            newData[i] = data[i];
+        }
+    } catch (...) {
+        delete[] newData;
+        throw;
     }
     delete[] data;
     data = newData;
@@ -23,10 +28,20 @@ TStack<T>::TStack(int initialCapacity) : size(0), capacity(initialCapacity) {
 }
 
 template <class T>
-TStack<T>::TStack(const TStack& other) : size(other.size), capacity(other.capacity) {
+TStack<T>::TStack(const TStack& other) : size(0), capacity(other.capacity) {
+    if (capacity <= 0) {
+        throw std::invalid_argument("Stack capacity must be positive");
+    }
     data = new T[capacity];
-    for (int i = 0; i < size; ++i) {
-        data[i] = other.data[i];
+    try {
+        for (int i = 0; i < other.size; ++i) {
+            data[i] = other.data[i];
+            ++size;
+        }
+    } catch (...) {
+        delete[] data;
+        data = nullptr;
+        throw;
     }
 }
 
@@ -40,8 +55,13 @@ TStack<T>& TStack<T>::operator=(const TStack& other) {
     if (this == &other) return *this;
 
     T* tmp = new T[other.capacity];
-    for (int i = 0; i < other.size; ++i) {
-        tmp[i] = other.data[i];
+    try {
+        for (int i = 0; i < other.size; ++i) {
+            tmp[i] = other.data[i];
+        }
+    } catch (...) {
+        delete[] tmp;
+        throw;
     }
 
     delete[] data;
@@ -56,7 +76,8 @@ void TStack<T>::Push(const T& value) {
     if (size == capacity) {
         Resize(capacity * 2);
     }
-    data[size++] = value;
+    data[size] = value;
+    ++size;
 }
 
 template <class T>
@@ -99,6 +120,6 @@ void TStack<T>::Clear() {
 }
 
 template class TStack<int>;
-template class TStack<char>;
 template class TStack<double>;
+template class TStack<char>;
 template class TStack<std::string>;

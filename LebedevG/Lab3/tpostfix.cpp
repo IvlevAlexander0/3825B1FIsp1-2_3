@@ -5,13 +5,9 @@
 #include <cmath>
 #include <iostream>
 #include <sstream>
-#include <set>
+#include <unordered_set>
 
 namespace {
-    bool IsNumberStart(char c) {
-        return std::isdigit(static_cast<unsigned char>(c)) || c == '.';
-    }
-
     bool IsIdentStart(char c) {
         return std::isalpha(static_cast<unsigned char>(c)) || c == '_';
     }
@@ -21,7 +17,11 @@ namespace {
     }
 }
 
-TPostfix::TPostfix(const std::string& expression) : infix(expression) {}
+TPostfix::TPostfix(const std::string& expression)
+    : infix(expression), parsed(false) {
+    TokenizeAndValidate();
+    parsed = true;
+}
 
 std::string TPostfix::GetInfix() const {
     return infix;
@@ -29,6 +29,10 @@ std::string TPostfix::GetInfix() const {
 
 const std::vector<PostfixError>& TPostfix::GetErrors() const {
     return errors;
+}
+
+bool TPostfix::IsValid() const {
+    return errors.empty();
 }
 
 bool TPostfix::IsOperator(const std::string& token) const {
@@ -40,7 +44,7 @@ bool TPostfix::IsFunction(const std::string& token) const {
 }
 
 int TPostfix::GetPriority(const std::string& token) const {
-    if (token == "u-") return 4; 
+    if (token == "u-") return 4;
     if (token == "cos") return 3;
     if (token == "*" || token == "/") return 2;
     if (token == "+" || token == "-") return 1;
@@ -49,6 +53,8 @@ int TPostfix::GetPriority(const std::string& token) const {
 
 void TPostfix::TokenizeAndValidate() {
     errors.clear();
+    variables.clear();
+    postfix.clear();
 
     struct Tok {
         std::string value;
@@ -74,20 +80,35 @@ void TPostfix::TokenizeAndValidate() {
         int start = i;
 
         if (std::isdigit(static_cast<unsigned char>(c)) || c == '.') {
-            bool dotCount = 0;
+            bool hasDigitsBefore = false;
+            bool hasDot = false;
+            bool hasDigitsAfter = false;
+            bool multipleDots = false;
+
             while (i < n && (std::isdigit(static_cast<unsigned char>(infix[i])) || infix[i] == '.')) {
-                if (infix[i] == '.') {
-                    if (dotCount) {
+                if (std::isdigit(static_cast<unsigned char>(infix[i]))) {
+                    if (hasDot) hasDigitsAfter = true;
+                    else hasDigitsBefore = true;
+                } else {
+                    if (hasDot) {
+                        multipleDots = true;
                         errors.push_back({"InvalidNumber", "Multiple decimal points in number", i});
                     }
-                    dotCount = true;
+                    hasDot = true;
                 }
                 ++i;
             }
+
             std::string num = infix.substr(start, i - start);
-            if (num == ".") {
-                errors.push_back({"InvalidNumber", "Single dot is not a number", start});
+            if (!hasDigitsBefore) {
+                errors.push_back({"InvalidNumber", "Number without integer part: '" + num + "'", start});
             }
+            if (hasDot && !hasDigitsAfter) {
+                errors.push_back({"InvalidNumber", "Number without fractional part: '" + num + "'", start});
+            }
+            if (multipleDots && hasDigitsBefore && !hasDigitsAfter) {
+            }
+
             tokens.push_back({num, start, true, false, false, false, false});
             continue;
         }
@@ -135,6 +156,18 @@ void TPostfix::TokenizeAndValidate() {
             if (!expectOperand) {
                 errors.push_back({"MissingOperator", "Missing operator before '" + t.value + "'", t.pos});
             }
+            if (t.isVariable) {
+                bool exists = false;
+                for (const auto& v : variables) {
+                    if (v == t.value) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    variables.push_back(t.value);
+                }
+            }
             finalTokens.push_back(t);
             expectOperand = false;
         } else if (t.isFunction) {
@@ -150,7 +183,7 @@ void TPostfix::TokenizeAndValidate() {
             if (t.value == "-" && expectOperand) {
                 t.value = "u-";
                 finalTokens.push_back(t);
-                expectOperand = true; 
+                expectOperand = true;
             } else {
                 if (expectOperand) {
                     errors.push_back({"MissingOperand", "Operator '" + t.value + "' without left operand", t.pos});
@@ -248,37 +281,21 @@ void TPostfix::TokenizeAndValidate() {
 }
 
 std::string TPostfix::GetPostfix() {
-    TokenizeAndValidate();
     if (!errors.empty()) {
         throw PostfixException(errors.front());
     }
     return postfix;
 }
 
-bool TPostfix::IsValid() {
-    TokenizeAndValidate();
-    return errors.empty();
-}
-
 std::vector<std::string> TPostfix::GetVariables() {
-    if (postfix.empty() && errors.empty()) {
-        TokenizeAndValidate();
+    if (!errors.empty()) {
+        throw PostfixException(errors.front());
     }
-    std::set<std::string> vars;
-    std::istringstream iss(postfix);
-    std::string tok;
-    while (iss >> tok) {
-        if (tok == "+" || tok == "-" || tok == "*" || tok == "/" ||
-            tok == "u-" || tok == "cos" || std::isdigit(static_cast<unsigned char>(tok[0])) || tok[0] == '.') {
-            continue;
-        }
-        vars.insert(tok);
-    }
-    return std::vector<std::string>(vars.begin(), vars.end());
+    return variables;
 }
 
 double TPostfix::Calculate(const std::map<std::string, double>& values) {
-    std::string rpn = GetPostfix(); 
+    std::string rpn = GetPostfix();
 
     TStack<double> st;
     std::istringstream iss(rpn);
@@ -323,16 +340,40 @@ double TPostfix::Calculate(const std::map<std::string, double>& values) {
     return st.Pop();
 }
 
-double TPostfix::Calculate() {
+double TPostfix::Calculate(std::istream& in, std::ostream& out) {
     std::vector<std::string> vars = GetVariables();
     std::map<std::string, double> values;
+
     for (const auto& v : vars) {
-        std::cout << "Enter value for " << v << ": ";
-        double val;
-        if (!(std::cin >> val)) {
-            throw std::runtime_error("Invalid input for variable " + v);
+        out << "Enter value for " << v << ": ";
+        std::string line;
+        if (!std::getline(in, line)) {
+            throw std::runtime_error("Input error for variable " + v);
+        }
+
+        size_t start = line.find_first_not_of(" \t\r\n");
+        size_t end = line.find_last_not_of(" \t\r\n");
+        if (start == std::string::npos) {
+            throw std::invalid_argument("Empty input for variable " + v);
+        }
+
+        std::string trimmed = line.substr(start, end - start + 1);
+        size_t pos = 0;
+        double val = 0.0;
+        try {
+            val = std::stod(trimmed, &pos);
+        } catch (...) {
+            throw std::invalid_argument("Invalid numeric input: " + trimmed);
+        }
+        if (pos != trimmed.size()) {
+            throw std::invalid_argument("Invalid numeric input (trailing characters): " + trimmed);
         }
         values[v] = val;
     }
+
     return Calculate(values);
+}
+
+double TPostfix::Calculate() {
+    return Calculate(std::cin, std::cout);
 }
